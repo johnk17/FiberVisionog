@@ -1,0 +1,13 @@
+.venv
+runtime
+runs
+derived
+checkpoints
+records
+frontend/node_modules
+frontend/dist
+__pycache__
+**/__pycache__
+.pytest_cache
+.env
+*.pt

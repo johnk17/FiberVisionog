@@ -1,0 +1,16 @@
+services:
+  fabricvision:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      FV_DEVICE: cpu
+      FV_MAX_UPLOAD_MB: "100"
+      FV_MAX_DURATION: "60"
+    volumes:
+      - fabricvision-runtime:/app/runtime
+      - ./checkpoints:/app/checkpoints:ro
+      - ./records:/app/records:ro
+    restart: unless-stopped
+volumes:
+  fabricvision-runtime:

@@ -1,0 +1,6 @@
+task: detect
+sources:
+  - id: supplied
+    path: ../../data/data
+    roboflow: true
+    map: {Cut: Cut, Hole: Hole, Stain: Stain, ThreadError: ThreadError}

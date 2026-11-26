@@ -1,0 +1,3 @@
+# The detector verifies the exact bytes of the validation settings.
+docs/evaluation/** text eol=lf
+*.png binary

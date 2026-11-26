@@ -1,0 +1,2060 @@
+{
+  "selected": "YOLOv8m full",
+  "selection": "Highest shared-class validation F1 among full-frame models.",
+  "shared_classes": [
+    "Cut",
+    "Hole",
+    "Stain",
+    "ThreadError"
+  ],
+  "variants": {
+    "YOLOv8m full": {
+      "input_size": 640,
+      "common_images": 43,
+      "validation_shared": {
+        "tp": 13,
+        "fp": 11,
+        "fn": 11,
+        "precision": 0.5416666666666666,
+        "recall": 0.5416666666666666,
+        "f1": 0.5416666666666666,
+        "mean_matched_iou": 0.6812967763768735,
+        "false_negative_rate": 0.4583333333333333
+      },
+      "test_shared": {
+        "confidence": 0.05,
+        "matching_iou": 0.5,
+        "overall": {
+          "tp": 7,
+          "fp": 32,
+          "fn": 28,
+          "precision": 0.1794871794871795,
+          "recall": 0.2,
+          "f1": 0.1891891891891892,
+          "mean_matched_iou": 0.6526546937617027,
+          "false_negative_rate": 0.8
+        },
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Cut",
+            "tp": 2,
+            "fp": 5,
+            "fn": 5,
+            "precision": 0.2857142857142857,
+            "recall": 0.2857142857142857,
+            "f1": 0.2857142857142857,
+            "mean_matched_iou": 0.7342112023801346,
+            "false_negative_rate": 0.7142857142857143
+          },
+          {
+            "class_id": 1,
+            "class_name": "Hole",
+            "tp": 2,
+            "fp": 11,
+            "fn": 6,
+            "precision": 0.15384615384615385,
+            "recall": 0.25,
+            "f1": 0.19047619047619047,
+            "mean_matched_iou": 0.661745411597475,
+            "false_negative_rate": 0.75
+          },
+          {
+            "class_id": 2,
+            "class_name": "Stain",
+            "tp": 0,
+            "fp": 3,
+            "fn": 8,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 3,
+            "class_name": "ThreadError",
+            "tp": 3,
+            "fp": 13,
+            "fn": 9,
+            "precision": 0.1875,
+            "recall": 0.25,
+            "f1": 0.21428571428571427,
+            "mean_matched_iou": 0.5922232094589,
+            "false_negative_rate": 0.75
+          }
+        ],
+        "confusion_labels": [
+          "Cut",
+          "Hole",
+          "Stain",
+          "ThreadError",
+          "Background"
+        ],
+        "confusion_matrix": [
+          [
+            2,
+            1,
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            2,
+            1,
+            1,
+            4
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            3,
+            9
+          ],
+          [
+            5,
+            9,
+            2,
+            11,
+            0
+          ]
+        ],
+        "image_level": {
+          "classes": [
+            "Defect-free",
+            "Defective"
+          ],
+          "confusion_matrix": [
+            [
+              12,
+              2
+            ],
+            [
+              6,
+              23
+            ]
+          ],
+          "false_positive_rate": 0.14285714285714285,
+          "false_negative_rate": 0.20689655172413793,
+          "defective_f1": 0.8518518518518519
+        },
+        "cohorts": {
+          "small": {
+            "matched": 0,
+            "instances": 4,
+            "recall": 0.0
+          },
+          "low_contrast": {
+            "matched": 2,
+            "instances": 17,
+            "recall": 0.11764705882352941
+          }
+        },
+        "latency_ms": {
+          "mean": 347.176804651157,
+          "p95": 380.40371000003006,
+          "scope": "Batch-one preprocessing, inference, and postprocessing"
+        }
+      },
+      "test_shared_ap": {
+        "mAP50": 0.2025043498168498,
+        "mAP50_95": 0.09321536630036631,
+        "precision": 0.35799255473229047,
+        "recall": 0.2113095238095238
+      },
+      "validation_native": {
+        "tp": 25,
+        "fp": 67,
+        "fn": 59,
+        "precision": 0.2717391304347826,
+        "recall": 0.2976190476190476,
+        "f1": 0.2840909090909091,
+        "mean_matched_iou": 0.670068605240578,
+        "false_negative_rate": 0.7023809523809523
+      },
+      "test_native": {
+        "confidence": 0.05,
+        "matching_iou": 0.5,
+        "overall": {
+          "tp": 17,
+          "fp": 58,
+          "fn": 66,
+          "precision": 0.22666666666666666,
+          "recall": 0.20481927710843373,
+          "f1": 0.21518987341772153,
+          "mean_matched_iou": 0.671666021878895,
+          "false_negative_rate": 0.7951807228915663
+        },
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Cut",
+            "tp": 2,
+            "fp": 6,
+            "fn": 5,
+            "precision": 0.25,
+            "recall": 0.2857142857142857,
+            "f1": 0.26666666666666666,
+            "mean_matched_iou": 0.7342112023801346,
+            "false_negative_rate": 0.7142857142857143
+          },
+          {
+            "class_id": 1,
+            "class_name": "Hole",
+            "tp": 2,
+            "fp": 15,
+            "fn": 6,
+            "precision": 0.11764705882352941,
+            "recall": 0.25,
+            "f1": 0.16,
+            "mean_matched_iou": 0.661745411597475,
+            "false_negative_rate": 0.75
+          },
+          {
+            "class_id": 2,
+            "class_name": "Stain",
+            "tp": 0,
+            "fp": 5,
+            "fn": 8,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 3,
+            "class_name": "ThreadError",
+            "tp": 2,
+            "fp": 15,
+            "fn": 10,
+            "precision": 0.11764705882352941,
+            "recall": 0.16666666666666666,
+            "f1": 0.13793103448275862,
+            "mean_matched_iou": 0.6101869876666128,
+            "false_negative_rate": 0.8333333333333334
+          },
+          {
+            "class_id": 4,
+            "class_name": "Weaving",
+            "tp": 4,
+            "fp": 3,
+            "fn": 2,
+            "precision": 0.5714285714285714,
+            "recall": 0.6666666666666666,
+            "f1": 0.6153846153846154,
+            "mean_matched_iou": 0.7025045532340116,
+            "false_negative_rate": 0.3333333333333333
+          },
+          {
+            "class_id": 5,
+            "class_name": "Surface",
+            "tp": 2,
+            "fp": 2,
+            "fn": 2,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5,
+            "mean_matched_iou": 0.6745304935766903,
+            "false_negative_rate": 0.5
+          },
+          {
+            "class_id": 6,
+            "class_name": "BrokenThread",
+            "tp": 1,
+            "fp": 1,
+            "fn": 3,
+            "precision": 0.5,
+            "recall": 0.25,
+            "f1": 0.3333333333333333,
+            "mean_matched_iou": 0.7337306237160084,
+            "false_negative_rate": 0.75
+          },
+          {
+            "class_id": 7,
+            "class_name": "BrokenStitch",
+            "tp": 0,
+            "fp": 0,
+            "fn": 5,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 8,
+            "class_name": "SkippedStitch",
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 9,
+            "class_name": "StitchSagging",
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 10,
+            "class_name": "SeamDefect",
+            "tp": 0,
+            "fp": 4,
+            "fn": 4,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 11,
+            "class_name": "Knot",
+            "tp": 4,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.5714285714285714,
+            "recall": 1.0,
+            "f1": 0.7272727272727273,
+            "mean_matched_iou": 0.6283063362118345,
+            "false_negative_rate": 0.0
+          },
+          {
+            "class_id": 12,
+            "class_name": "LooseThread",
+            "tp": 0,
+            "fp": 0,
+            "fn": 7,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 13,
+            "class_name": "RawEdge",
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 14,
+            "class_name": "OpenStitch",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 15,
+            "class_name": "DamagedSelvedge",
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "mean_matched_iou": null,
+            "false_negative_rate": null
+          },
+          {
+            "class_id": 16,
+            "class_name": "OpenSeam",
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": null
+          },
+          {
+            "class_id": 17,
+            "class_name": "Snag",
+            "tp": 0,
+            "fp": 3,
+            "fn": 3,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          }
+        ],
+        "confusion_labels": [
+          "Cut",
+          "Hole",
+          "Stain",
+          "ThreadError",
+          "Weaving",
+          "Surface",
+          "BrokenThread",
+          "BrokenStitch",
+          "SkippedStitch",
+          "StitchSagging",
+          "SeamDefect",
+          "Knot",
+          "LooseThread",
+          "RawEdge",
+          "OpenStitch",
+          "DamagedSelvedge",
+          "OpenSeam",
+          "Snag",
+          "Background"
+        ],
+        "confusion_matrix": [
+          [
+            2,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            2,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            9
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            6,
+            12,
+            4,
+            12,
+            3,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3,
+            3,
+            0,
+            0,
+            0,
+            0,
+            1,
+            3,
+            0
+          ]
+        ],
+        "image_level": {
+          "classes": [
+            "Defect-free",
+            "Defective"
+          ],
+          "confusion_matrix": [
+            [
+              10,
+              4
+            ],
+            [
+              26,
+              42
+            ]
+          ],
+          "false_positive_rate": 0.2857142857142857,
+          "false_negative_rate": 0.38235294117647056,
+          "defective_f1": 0.7368421052631579
+        },
+        "cohorts": {
+          "small": {
+            "matched": 0,
+            "instances": 6,
+            "recall": 0.0
+          },
+          "low_contrast": {
+            "matched": 9,
+            "instances": 53,
+            "recall": 0.16981132075471697
+          }
+        },
+        "latency_ms": {
+          "mean": 335.7699804878033,
+          "p95": 378.3478050000781,
+          "scope": "Batch-one preprocessing, inference, and postprocessing"
+        }
+      }
+    },
+    "YOLOv8m tiled": {
+      "input_size": 640,
+      "common_images": 43,
+      "validation_shared": {
+        "tp": 12,
+        "fp": 21,
+        "fn": 12,
+        "precision": 0.36363636363636365,
+        "recall": 0.5,
+        "f1": 0.42105263157894735,
+        "mean_matched_iou": 0.6934570762971107,
+        "false_negative_rate": 0.5
+      },
+      "test_shared": {
+        "confidence": 0.05,
+        "matching_iou": 0.5,
+        "overall": {
+          "tp": 10,
+          "fp": 81,
+          "fn": 25,
+          "precision": 0.10989010989010989,
+          "recall": 0.2857142857142857,
+          "f1": 0.15873015873015872,
+          "mean_matched_iou": 0.6873912220614858,
+          "false_negative_rate": 0.7142857142857143
+        },
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Cut",
+            "tp": 4,
+            "fp": 21,
+            "fn": 3,
+            "precision": 0.16,
+            "recall": 0.5714285714285714,
+            "f1": 0.25,
+            "mean_matched_iou": 0.7475273945143158,
+            "false_negative_rate": 0.42857142857142855
+          },
+          {
+            "class_id": 1,
+            "class_name": "Hole",
+            "tp": 2,
+            "fp": 16,
+            "fn": 6,
+            "precision": 0.1111111111111111,
+            "recall": 0.25,
+            "f1": 0.15384615384615385,
+            "mean_matched_iou": 0.7164385090941008,
+            "false_negative_rate": 0.75
+          },
+          {
+            "class_id": 2,
+            "class_name": "Stain",
+            "tp": 1,
+            "fp": 30,
+            "fn": 7,
+            "precision": 0.03225806451612903,
+            "recall": 0.125,
+            "f1": 0.05128205128205128,
+            "mean_matched_iou": 0.6742559959926939,
+            "false_negative_rate": 0.875
+          },
+          {
+            "class_id": 3,
+            "class_name": "ThreadError",
+            "tp": 3,
+            "fp": 14,
+            "fn": 9,
+            "precision": 0.17647058823529413,
+            "recall": 0.25,
+            "f1": 0.20689655172413793,
+            "mean_matched_iou": 0.5922232094589,
+            "false_negative_rate": 0.75
+          }
+        ],
+        "confusion_labels": [
+          "Cut",
+          "Hole",
+          "Stain",
+          "ThreadError",
+          "Background"
+        ],
+        "confusion_matrix": [
+          [
+            4,
+            1,
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            1,
+            1,
+            4
+          ],
+          [
+            0,
+            1,
+            1,
+            0,
+            6
+          ],
+          [
+            0,
+            0,
+            0,
+            3,
+            9
+          ],
+          [
+            21,
+            14,
+            29,
+            12,
+            0
+          ]
+        ],
+        "image_level": {
+          "classes": [
+            "Defect-free",
+            "Defective"
+          ],
+          "confusion_matrix": [
+            [
+              12,
+              2
+            ],
+            [
+              2,
+              27
+            ]
+          ],
+          "false_positive_rate": 0.14285714285714285,
+          "false_negative_rate": 0.06896551724137931,
+          "defective_f1": 0.9310344827586207
+        },
+        "cohorts": {
+          "small": {
+            "matched": 1,
+            "instances": 4,
+            "recall": 0.25
+          },
+          "low_contrast": {
+            "matched": 2,
+            "instances": 17,
+            "recall": 0.11764705882352941
+          }
+        },
+        "latency_ms": {
+          "mean": 1737.5172488372073,
+          "p95": 2316.030230000012,
+          "scope": "Batch-one preprocessing, inference, and postprocessing"
+        }
+      },
+      "test_shared_ap": {
+        "mAP50": 0.24012170473204955,
+        "mAP50_95": 0.11626026141961485,
+        "precision": 0.3980686626593984,
+        "recall": 0.25744047619047616
+      },
+      "validation_native": {
+        "tp": 13,
+        "fp": 50,
+        "fn": 71,
+        "precision": 0.20634920634920634,
+        "recall": 0.15476190476190477,
+        "f1": 0.17687074829931973,
+        "mean_matched_iou": 0.644142515772436,
+        "false_negative_rate": 0.8452380952380952
+      },
+      "test_native": {
+        "confidence": 0.15,
+        "matching_iou": 0.5,
+        "overall": {
+          "tp": 19,
+          "fp": 53,
+          "fn": 64,
+          "precision": 0.2638888888888889,
+          "recall": 0.2289156626506024,
+          "f1": 0.24516129032258063,
+          "mean_matched_iou": 0.6915425107350502,
+          "false_negative_rate": 0.7710843373493976
+        },
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Cut",
+            "tp": 3,
+            "fp": 7,
+            "fn": 4,
+            "precision": 0.3,
+            "recall": 0.42857142857142855,
+            "f1": 0.35294117647058826,
+            "mean_matched_iou": 0.7886810301455736,
+            "false_negative_rate": 0.5714285714285714
+          },
+          {
+            "class_id": 1,
+            "class_name": "Hole",
+            "tp": 2,
+            "fp": 8,
+            "fn": 6,
+            "precision": 0.2,
+            "recall": 0.25,
+            "f1": 0.2222222222222222,
+            "mean_matched_iou": 0.7164385090941008,
+            "false_negative_rate": 0.75
+          },
+          {
+            "class_id": 2,
+            "class_name": "Stain",
+            "tp": 1,
+            "fp": 20,
+            "fn": 7,
+            "precision": 0.047619047619047616,
+            "recall": 0.125,
+            "f1": 0.06896551724137931,
+            "mean_matched_iou": 0.6742559959926939,
+            "false_negative_rate": 0.875
+          },
+          {
+            "class_id": 3,
+            "class_name": "ThreadError",
+            "tp": 2,
+            "fp": 6,
+            "fn": 10,
+            "precision": 0.25,
+            "recall": 0.16666666666666666,
+            "f1": 0.2,
+            "mean_matched_iou": 0.6300482153477835,
+            "false_negative_rate": 0.8333333333333334
+          },
+          {
+            "class_id": 4,
+            "class_name": "Weaving",
+            "tp": 4,
+            "fp": 6,
+            "fn": 2,
+            "precision": 0.4,
+            "recall": 0.6666666666666666,
+            "f1": 0.5,
+            "mean_matched_iou": 0.7025045532340116,
+            "false_negative_rate": 0.3333333333333333
+          },
+          {
+            "class_id": 5,
+            "class_name": "Surface",
+            "tp": 2,
+            "fp": 2,
+            "fn": 2,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5,
+            "mean_matched_iou": 0.6745304935766903,
+            "false_negative_rate": 0.5
+          },
+          {
+            "class_id": 6,
+            "class_name": "BrokenThread",
+            "tp": 1,
+            "fp": 0,
+            "fn": 3,
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4,
+            "mean_matched_iou": 0.7337306237160084,
+            "false_negative_rate": 0.75
+          },
+          {
+            "class_id": 7,
+            "class_name": "BrokenStitch",
+            "tp": 0,
+            "fp": 2,
+            "fn": 5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 8,
+            "class_name": "SkippedStitch",
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 9,
+            "class_name": "StitchSagging",
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 10,
+            "class_name": "SeamDefect",
+            "tp": 0,
+            "fp": 1,
+            "fn": 4,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 11,
+            "class_name": "Knot",
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "mean_matched_iou": 0.6283063362118345,
+            "false_negative_rate": 0.0
+          },
+          {
+            "class_id": 12,
+            "class_name": "LooseThread",
+            "tp": 0,
+            "fp": 0,
+            "fn": 7,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 13,
+            "class_name": "RawEdge",
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 14,
+            "class_name": "OpenStitch",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 15,
+            "class_name": "DamagedSelvedge",
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "mean_matched_iou": null,
+            "false_negative_rate": null
+          },
+          {
+            "class_id": 16,
+            "class_name": "OpenSeam",
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "mean_matched_iou": null,
+            "false_negative_rate": null
+          },
+          {
+            "class_id": 17,
+            "class_name": "Snag",
+            "tp": 0,
+            "fp": 1,
+            "fn": 3,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          }
+        ],
+        "confusion_labels": [
+          "Cut",
+          "Hole",
+          "Stain",
+          "ThreadError",
+          "Weaving",
+          "Surface",
+          "BrokenThread",
+          "BrokenStitch",
+          "SkippedStitch",
+          "StitchSagging",
+          "SeamDefect",
+          "Knot",
+          "LooseThread",
+          "RawEdge",
+          "OpenStitch",
+          "DamagedSelvedge",
+          "OpenSeam",
+          "Snag",
+          "Background"
+        ],
+        "confusion_matrix": [
+          [
+            3,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            2,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            10
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            7,
+            6,
+            19,
+            4,
+            6,
+            2,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ]
+        ],
+        "image_level": {
+          "classes": [
+            "Defect-free",
+            "Defective"
+          ],
+          "confusion_matrix": [
+            [
+              12,
+              2
+            ],
+            [
+              32,
+              36
+            ]
+          ],
+          "false_positive_rate": 0.14285714285714285,
+          "false_negative_rate": 0.47058823529411764,
+          "defective_f1": 0.6792452830188679
+        },
+        "cohorts": {
+          "small": {
+            "matched": 1,
+            "instances": 6,
+            "recall": 0.16666666666666666
+          },
+          "low_contrast": {
+            "matched": 10,
+            "instances": 53,
+            "recall": 0.18867924528301888
+          }
+        },
+        "latency_ms": {
+          "mean": 1666.4487597560985,
+          "p95": 2278.644494999941,
+          "scope": "Batch-one preprocessing, inference, and postprocessing"
+        }
+      }
+    },
+    "YOLO11n full": {
+      "input_size": 288,
+      "common_images": 43,
+      "validation_shared": {
+        "tp": 2,
+        "fp": 2,
+        "fn": 22,
+        "precision": 0.5,
+        "recall": 0.08333333333333333,
+        "f1": 0.14285714285714285,
+        "mean_matched_iou": 0.5666263436686674,
+        "false_negative_rate": 0.9166666666666666
+      },
+      "test_shared": {
+        "confidence": 0.3,
+        "matching_iou": 0.5,
+        "overall": {
+          "tp": 2,
+          "fp": 6,
+          "fn": 33,
+          "precision": 0.25,
+          "recall": 0.05714285714285714,
+          "f1": 0.09302325581395349,
+          "mean_matched_iou": 0.7653387607037541,
+          "false_negative_rate": 0.9428571428571428
+        },
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Cut",
+            "tp": 2,
+            "fp": 0,
+            "fn": 5,
+            "precision": 1.0,
+            "recall": 0.2857142857142857,
+            "f1": 0.4444444444444444,
+            "mean_matched_iou": 0.7653387607037541,
+            "false_negative_rate": 0.7142857142857143
+          },
+          {
+            "class_id": 1,
+            "class_name": "Hole",
+            "tp": 0,
+            "fp": 1,
+            "fn": 8,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 2,
+            "class_name": "Stain",
+            "tp": 0,
+            "fp": 2,
+            "fn": 8,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 3,
+            "class_name": "ThreadError",
+            "tp": 0,
+            "fp": 3,
+            "fn": 12,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          }
+        ],
+        "confusion_labels": [
+          "Cut",
+          "Hole",
+          "Stain",
+          "ThreadError",
+          "Background"
+        ],
+        "confusion_matrix": [
+          [
+            2,
+            0,
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            12
+          ],
+          [
+            0,
+            1,
+            2,
+            2,
+            0
+          ]
+        ],
+        "image_level": {
+          "classes": [
+            "Defect-free",
+            "Defective"
+          ],
+          "confusion_matrix": [
+            [
+              13,
+              1
+            ],
+            [
+              22,
+              7
+            ]
+          ],
+          "false_positive_rate": 0.07142857142857142,
+          "false_negative_rate": 0.7586206896551724,
+          "defective_f1": 0.3783783783783784
+        },
+        "cohorts": {
+          "small": {
+            "matched": 0,
+            "instances": 20,
+            "recall": 0.0
+          },
+          "low_contrast": {
+            "matched": 0,
+            "instances": 17,
+            "recall": 0.0
+          }
+        },
+        "latency_ms": {
+          "mean": 28.85742790697297,
+          "p95": 41.36793000000125,
+          "scope": "Batch-one preprocessing, inference, and postprocessing"
+        }
+      },
+      "test_shared_ap": {
+        "mAP50": 0.13539321606613755,
+        "mAP50_95": 0.06996368004563755,
+        "precision": 0.17396485032702919,
+        "recall": 0.10714285714285714
+      },
+      "validation_native": {
+        "tp": 2,
+        "fp": 2,
+        "fn": 22,
+        "precision": 0.5,
+        "recall": 0.08333333333333333,
+        "f1": 0.14285714285714285,
+        "mean_matched_iou": 0.5666263436686674,
+        "false_negative_rate": 0.9166666666666666
+      },
+      "test_native": {
+        "confidence": 0.3,
+        "matching_iou": 0.5,
+        "overall": {
+          "tp": 2,
+          "fp": 6,
+          "fn": 33,
+          "precision": 0.25,
+          "recall": 0.05714285714285714,
+          "f1": 0.09302325581395349,
+          "mean_matched_iou": 0.7653387607037541,
+          "false_negative_rate": 0.9428571428571428
+        },
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "Cut",
+            "tp": 2,
+            "fp": 0,
+            "fn": 5,
+            "precision": 1.0,
+            "recall": 0.2857142857142857,
+            "f1": 0.4444444444444444,
+            "mean_matched_iou": 0.7653387607037541,
+            "false_negative_rate": 0.7142857142857143
+          },
+          {
+            "class_id": 1,
+            "class_name": "Hole",
+            "tp": 0,
+            "fp": 1,
+            "fn": 8,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 2,
+            "class_name": "Stain",
+            "tp": 0,
+            "fp": 2,
+            "fn": 8,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          },
+          {
+            "class_id": 3,
+            "class_name": "ThreadError",
+            "tp": 0,
+            "fp": 3,
+            "fn": 12,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "mean_matched_iou": null,
+            "false_negative_rate": 1.0
+          }
+        ],
+        "confusion_labels": [
+          "Cut",
+          "Hole",
+          "Stain",
+          "ThreadError",
+          "Background"
+        ],
+        "confusion_matrix": [
+          [
+            2,
+            0,
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            12
+          ],
+          [
+            0,
+            1,
+            2,
+            2,
+            0
+          ]
+        ],
+        "image_level": {
+          "classes": [
+            "Defect-free",
+            "Defective"
+          ],
+          "confusion_matrix": [
+            [
+              13,
+              1
+            ],
+            [
+              22,
+              7
+            ]
+          ],
+          "false_positive_rate": 0.07142857142857142,
+          "false_negative_rate": 0.7586206896551724,
+          "defective_f1": 0.3783783783783784
+        },
+        "cohorts": {
+          "small": {
+            "matched": 0,
+            "instances": 20,
+            "recall": 0.0
+          },
+          "low_contrast": {
+            "matched": 0,
+            "instances": 17,
+            "recall": 0.0
+          }
+        },
+        "latency_ms": {
+          "mean": 28.85742790697297,
+          "p95": 41.36793000000125,
+          "scope": "Batch-one preprocessing, inference, and postprocessing"
+        }
+      }
+    }
+  },
+  "validation_images": 81,
+  "test_images": 82
+}

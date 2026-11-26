@@ -1,0 +1,13 @@
+# Compatibility install. Use uv sync --locked for the full locked environment.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.18
+sqlalchemy>=2.0
+alembic>=1.14
+ultralytics==8.4.203
+pillow>=11
+httpx>=0.28
+pytest>=8
+imageio-ffmpeg>=0.6
+av>=18.1.0
+pyyaml>=6.0.3

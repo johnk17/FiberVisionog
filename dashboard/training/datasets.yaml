@@ -1,0 +1,28 @@
+minimum_instances: {train: 32, valid: 8, test: 8}
+sources:
+  - id: supplied
+    path: ../../data/data
+    reference: https://universe.roboflow.com/yolov7-vdg8u/fabric-defect-detection-jdyz3/dataset/2
+    license: CC BY 4.0
+    roboflow: true
+    map: {Cut: Cut, Hole: Hole, Stain: Stain, ThreadError: ThreadError}
+  - id: afid
+    path: ../runtime/model-sources/aitex-yolo
+    reference: https://www.aitex.es/afid/
+    license: Publisher permits research reuse with citation. Industrial use terms require confirmation.
+    optional: true
+    verified_empty_annotations: true
+    groups: {file: groups.csv, image: image, group: fabric}
+    map:
+      Broken end: ThreadError
+      Broken yarn: ThreadError
+      Broken pick: ThreadError
+      Weft curling: Weaving
+      Fuzzyball: Surface
+      Cut selvage: Cut
+      Crease: Surface
+      Warp ball: ThreadError
+      Knots: ThreadError
+      Contamination: null
+      Nep: ThreadError
+      Weft crack: Weaving

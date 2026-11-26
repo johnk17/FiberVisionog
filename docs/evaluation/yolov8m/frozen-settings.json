@@ -1,0 +1,12 @@
+{
+  "checkpoint_sha256": "78e0a7f91f0f635ccf681720b6bc572cba7d8235550bb21e8b380c66328a3eeb",
+  "dataset_version": "65b1ec1a845ecceaf8ff55798b30063cc2081c687344949c84d756c8c98468e9",
+  "imgsz": 640,
+  "nms_iou": 0.45,
+  "max_det": 100,
+  "confidence": 0.05,
+  "clean_decision": {
+    "threshold": null
+  },
+  "photo_detail": false
+}
