@@ -10,6 +10,7 @@ Combined V2 uses COCO-initialized Ultralytics YOLOv8s, fully fine-tuned in FP32 
 - [Dataset sources and preparation](FiberVision_Combined_V2_Colab.md)
 - [Evaluation and demonstration notes](FiberVision_Combined_V2_Demo.md)
 - [Validation and independent test records](docs/evaluation/combined-v2)
+- [University presentation and technical preparation guide](docs/project-documentation/FIBERVISION_COMPLETE_TECHNICAL_GUIDE.md)
 
 ## Install and start on Windows
 
