@@ -1,0 +1,12 @@
+{
+  "imgsz": 960,
+  "nms_iou": 0.7,
+  "max_det": 300,
+  "matching_iou": 0.5,
+  "photo_detail": false,
+  "checkpoint_sha256": "0e99b111e11d3b5096734f7f6705bd334cdbea4c834ac73208fc5db1ef5d4eff",
+  "dataset_version": "165b96cd24564347ee87604236eb31be288aa19355d9a079259b38a2209e5da8",
+  "confidence": 0.15,
+  "selection": "Maximum validation micro F1, then higher confidence",
+  "validation_sha256": "2189c15b332e1e9c989b3a850d2202c959511bd2cacd7508ebdb4684acfd5763"
+}

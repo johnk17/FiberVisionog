@@ -1,0 +1,36 @@
+{
+  "archive_sha256": "165b96cd24564347ee87604236eb31be288aa19355d9a079259b38a2209e5da8",
+  "manifest_sha256": "d45c0d5a4ee43dbec56574bf78e73c43bbfebf1cfc28f824078f5fb9a2b9735e",
+  "counts": {
+    "train": {
+      "accepted": 2147,
+      "clean": 536,
+      "instances": {
+        "Needle Mark": 2130,
+        "Missing Yarn": 636,
+        "Stain": 666,
+        "Hole": 415
+      }
+    },
+    "valid": {
+      "accepted": 560,
+      "clean": 147,
+      "instances": {
+        "Hole": 138,
+        "Stain": 114,
+        "Missing Yarn": 123,
+        "Needle Mark": 271
+      }
+    },
+    "test": {
+      "accepted": 485,
+      "clean": 110,
+      "instances": {
+        "Needle Mark": 333,
+        "Hole": 176,
+        "Missing Yarn": 128,
+        "Stain": 119
+      }
+    }
+  }
+}

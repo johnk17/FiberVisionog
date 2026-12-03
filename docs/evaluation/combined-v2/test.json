@@ -1,0 +1,199 @@
+{
+  "checkpoint_sha256": "0e99b111e11d3b5096734f7f6705bd334cdbea4c834ac73208fc5db1ef5d4eff",
+  "dataset_version": "165b96cd24564347ee87604236eb31be288aa19355d9a079259b38a2209e5da8",
+  "images": 485,
+  "metrics": {
+    "mAP50": 0.04358077739813349,
+    "mAP50_95": 0.013761508032328451,
+    "precision": 0.07681242854991262,
+    "recall": 0.1319728002923184
+  },
+  "per_class": [
+    {
+      "class_id": 0,
+      "class_name": "Needle Mark",
+      "precision": 0.014195765028676052,
+      "recall": 0.02702702702702703,
+      "mAP50": 0.0012128267595755981,
+      "mAP50_95": 0.0003623660700667839
+    },
+    {
+      "class_id": 1,
+      "class_name": "Hole",
+      "precision": 0.1586608716110554,
+      "recall": 0.3693181818181818,
+      "mAP50": 0.13478788567422342,
+      "mAP50_95": 0.042328787745680746
+    },
+    {
+      "class_id": 2,
+      "class_name": "Stain",
+      "precision": 0.06866337184062962,
+      "recall": 0.06722689075630252,
+      "mAP50": 0.02360511206657768,
+      "mAP50_95": 0.008122040000091238
+    },
+    {
+      "class_id": 3,
+      "class_name": "Missing Yarn",
+      "precision": 0.06572970571928936,
+      "recall": 0.06431910156776224,
+      "mAP50": 0.014717285092157289,
+      "mAP50_95": 0.004232838313475033
+    }
+  ],
+  "operating_point": {
+    "confidence": 0.15,
+    "matching_iou": 0.5,
+    "overall": {
+      "tp": 69,
+      "fp": 679,
+      "fn": 687,
+      "precision": 0.09224598930481283,
+      "recall": 0.09126984126984126,
+      "f1": 0.09175531914893617,
+      "mean_matched_iou": 0.7016343971050717,
+      "false_negative_rate": 0.9087301587301587
+    },
+    "per_class": [
+      {
+        "class_id": 0,
+        "class_name": "Needle Mark",
+        "tp": 4,
+        "fp": 355,
+        "fn": 329,
+        "precision": 0.011142061281337047,
+        "recall": 0.012012012012012012,
+        "f1": 0.011560693641618497,
+        "mean_matched_iou": 0.6451067790593699,
+        "false_negative_rate": 0.987987987987988
+      },
+      {
+        "class_id": 1,
+        "class_name": "Hole",
+        "tp": 58,
+        "fp": 256,
+        "fn": 118,
+        "precision": 0.18471337579617833,
+        "recall": 0.32954545454545453,
+        "f1": 0.23673469387755103,
+        "mean_matched_iou": 0.7066496930825593,
+        "false_negative_rate": 0.6704545454545454
+      },
+      {
+        "class_id": 2,
+        "class_name": "Stain",
+        "tp": 7,
+        "fp": 55,
+        "fn": 112,
+        "precision": 0.11290322580645161,
+        "recall": 0.058823529411764705,
+        "f1": 0.07734806629834254,
+        "mean_matched_iou": 0.692380583603434,
+        "false_negative_rate": 0.9411764705882353
+      },
+      {
+        "class_id": 3,
+        "class_name": "Missing Yarn",
+        "tp": 0,
+        "fp": 13,
+        "fn": 128,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "mean_matched_iou": null,
+        "false_negative_rate": 1.0
+      }
+    ],
+    "confusion_labels": [
+      "Needle Mark",
+      "Hole",
+      "Stain",
+      "Missing Yarn",
+      "Background"
+    ],
+    "confusion_matrix": [
+      [
+        4,
+        1,
+        0,
+        0,
+        328
+      ],
+      [
+        0,
+        58,
+        10,
+        0,
+        108
+      ],
+      [
+        0,
+        4,
+        7,
+        0,
+        108
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        128
+      ],
+      [
+        355,
+        251,
+        45,
+        13,
+        0
+      ]
+    ],
+    "image_level": {
+      "classes": [
+        "Defect-free",
+        "Defective"
+      ],
+      "confusion_matrix": [
+        [
+          77,
+          33
+        ],
+        [
+          230,
+          145
+        ]
+      ],
+      "false_positive_rate": 0.3,
+      "false_negative_rate": 0.6133333333333333,
+      "defective_f1": 0.5244122965641953
+    },
+    "cohorts": {
+      "small": {
+        "matched": 5,
+        "instances": 346,
+        "recall": 0.014450867052023121
+      },
+      "thin": {
+        "matched": 1,
+        "instances": 186,
+        "recall": 0.005376344086021506
+      },
+      "low_contrast": {
+        "matched": 34,
+        "instances": 393,
+        "recall": 0.08651399491094147
+      }
+    },
+    "latency_ms": {
+      "mean": 245.17490948455816,
+      "p95": 436.2105600001086,
+      "scope": "Batch-one preprocessing, inference, and postprocessing",
+      "mean_forward": 237.82915793811665,
+      "pipeline_fps": 4.078720787956416
+    }
+  },
+  "device": "cpu",
+  "hardware": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "frozen_settings_sha256": "1e544e66522a259d9c940169a77d35be52e28ba92735bcee43b440e51d53c4f1"
+}

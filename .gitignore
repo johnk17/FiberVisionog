@@ -58,3 +58,24 @@ Desktop.ini
 *.tmp
 *.swp
 ~$*
+
+# Keep cloud client profiles and local research outputs out of Git
+.aws/
+.gcloud/
+.azure/
+.aws-sam/
+.ssh/
+.netrc
+_netrc
+credentials
+*.credentials
+*.tfstate*
+.jupyter/
+.ipynb_checkpoints/
+*.ckpt
+*.engine
+*.tflite
+*.npy
+*.npz
+/presentation/
+/fibervision-aws/runtime/

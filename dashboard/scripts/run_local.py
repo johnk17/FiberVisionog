@@ -27,6 +27,9 @@ def resolve_run(path):
     for filename in ("validation.json", "test.json", "frozen-settings.json"):
         if not (run/filename).is_file():
             raise ValueError(f"Missing {filename} in the selected run.")
+    if lineage.get("mode") in {"full", "fixture", "smoke"}:
+        from training.fabrid_release import verify_release
+        verify_release(run, require_ready=True)
     return run, checkpoint, lineage
 
 
@@ -56,6 +59,8 @@ def main():
     }
     for key in ("FV_BOUNDARY_MODEL", "FV_BOUNDARY_RECORDS", "FV_BOUNDARY_CLASSES"):
         environment.pop(key, None)
+    environment.pop("FV_RELEASE", None)
+    environment.pop("FV_COMBINED_V2_DEMO", None)
     boundary_lineage = None
     if args.boundary_run:
         boundary, boundary_checkpoint, boundary_lineage = resolve_run(args.boundary_run)

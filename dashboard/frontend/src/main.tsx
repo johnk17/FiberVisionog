@@ -25,8 +25,9 @@ function App(){
  const [cameraOn,setCameraOn]=useState(false),[cameraImage,setCameraImage]=useState(''),[cameraResult,setCameraResult]=useState<Result>(),[cameraStats,setCameraStats]=useState({captured:0,replaced:0,sent:0,rtt:0});
  const [cameraConfidence,setCameraConfidence]=useState<number>();
  const [allowLowerConfidence,setAllowLowerConfidence]=useState(false);
- const validatedConfidence=status?.confidence??evalData?.['frozen-settings']?.confidence;
- const defaultConfidence=validatedConfidence??(mode==='camera' ? .01 : .25);
+ const validatedConfidence=status?.experimental&&!status.validation_selected
+   ?undefined:status?.confidence??evalData?.['frozen-settings']?.confidence;
+ const defaultConfidence=validatedConfidence??status?.confidence??(mode==='camera' ? .01 : .25);
  const minimumConfidence=allowLowerConfidence ? .001 : (validatedConfidence??.001);
  const setThreshold=mode==='camera'?setCameraConfidence:setConfidence;
  const threshold=Math.max(minimumConfidence,mode==='camera'?(cameraConfidence??defaultConfidence):confidence);
@@ -61,7 +62,17 @@ function App(){
    if(gen!==generation.current)return;
    const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/api/camera?confidence=${threshold}`);wsRef.current=ws;
    const send=(blob:Blob)=>{if(ws.readyState!==WebSocket.OPEN||!activeCamera.current)return;inFlight.current=true;lastSent.current=performance.now();ws.send(blob);setCameraStats(s=>({...s,sent:s.sent+1}))};
-   ws.onmessage=e=>{const data=JSON.parse(e.data);if(data.type==='ready'){api('/jobs/'+data.job_id).then(setJob).catch(e=>setError(String(e)));return}if(data.type==='frame'){setCameraImage('data:image/jpeg;base64,'+data.jpeg);setCameraResult(data);setCameraStats(s=>({...s,rtt:performance.now()-lastSent.current}));inFlight.current=false;const latest=pending.current;pending.current=null;if(latest)send(latest)}};
+   ws.onmessage=e=>{
+    if(gen!==generation.current)return;
+    const data=JSON.parse(e.data);
+    if(data.type==='ready'){
+     api<Job>('/jobs/'+data.job_id)
+       .then(next=>{if(gen===generation.current)setJob(next)})
+       .catch(error=>{if(gen===generation.current)setError(String(error))});
+     return;
+    }
+    if(data.type==='frame'){setCameraImage('data:image/jpeg;base64,'+data.jpeg);setCameraResult(data);setCameraStats(s=>({...s,rtt:performance.now()-lastSent.current}));inFlight.current=false;const latest=pending.current;pending.current=null;if(latest)send(latest)}
+   };
    ws.onerror=()=>{if(gen===generation.current&&activeCamera.current)setError('Camera connection failed')};
    ws.onclose=e=>{if(gen!==generation.current)return;const wasActive=activeCamera.current;stopCamera();if(wasActive&&e.code!==1000)setError(e.reason||'Camera session failed')};
    const canvas=document.createElement('canvas');
@@ -103,7 +114,8 @@ function App(){
  </div>
  {error&&<div role="alert" className="notice error"><AlertCircle size={18}/><span>{error}</span><button aria-label="Dismiss error" onClick={()=>setError('')}><X size={16}/></button></div>}
  {!status&&<div className="notice"><Loader2 className="spin" size={17}/> Connecting to local inference service…</div>}
- {status&&!status.model_ready&&<div className="notice error"><AlertCircle size={18}/><span><b>Model unavailable.</b> {status.model_error} Training instructions are in the README.</span></div>}
+ {status?.experimental&&<div className="notice"><AlertCircle size={18}/><span><b>Combined V2 experimental demonstration.</b> Inspection results require manual review. {status.model_ready&&!status.validation_selected&&'The 25% confidence default is provisional. Validation is pending.'}</span></div>}
+ {status&&!status.model_ready&&<div className="notice error"><AlertCircle size={18}/><span><b>Model unavailable.</b> {status.model_error}</span></div>}
  {page==='Inspect'&&<>{evalData?.test&&<div className="notice"><AlertCircle size={16}/><span>Held-out mAP50 {(evalData.test.metrics.mAP50*100).toFixed(2)}%. Review flagged defects.{status?.unsupported_classes?.length?` Unsupported: ${status.unsupported_classes.join(', ')}.`:''}</span></div>}<div className="inspection-layout"><section className="panel input-panel"><div className="panel-title"><span>Inspection source</span></div><div className="source-tabs">{([{name:'photo',label:'Photo',icon:ImageIcon},{name:'video',label:'Video',icon:Video},{name:'camera',label:'Camera',icon:Camera}] as const).map(m=><button disabled={running&&!cameraOn} aria-pressed={mode===m.name} className={mode===m.name?'selected':''} key={m.name} onClick={()=>chooseMode(m.name)}><m.icon size={17}/>{m.label}</button>)}</div>
  {mode!=='camera'?<><input ref={inputRef} aria-label={mode==='photo'?'Upload photo':'Upload video'} type="file" accept={mode==='photo'?'image/*':'video/*'} disabled={running} onChange={e=>chooseFile(e.target.files?.[0])}/><button className={'dropzone '+(file?'has-file':'')} disabled={running} onClick={()=>inputRef.current?.click()} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!running)chooseFile(e.dataTransfer.files[0])}}><span className="upload-symbol">{file?<Check size={24}/>:<Upload size={24}/>}</span><b>{file?file.name:`Drop a ${mode} here`}</b><span>{file?`${(file.size/1024/1024).toFixed(2)} MB · Click to replace`:'or click to browse your files'}</span><small>{mode==='photo'?'JPG, PNG, WEBP and other supported images':`Up to 1080p · ${status?.limits.video_seconds||60}s · Audio omitted`}</small><small>Maximum {status?.limits.upload_mb||100} MB</small></button></>:<div className="camera-intro"><Camera size={32}/><b>A live look at your fabric</b><p>Allow camera access to inspect frames locally. One frame is processed at a time.</p><small>Sessions stop after {status?.limits.video_seconds||60}s.</small></div>}
  <div className="settings"><label htmlFor="confidence">Confidence threshold <b>{(threshold*100).toFixed(1)}%</b></label><input id="confidence" type="range" min={minimumConfidence} max="1" step="0.001" value={threshold} disabled={running||cameraOn} onChange={e=>setThreshold(+e.target.value)}/><div className="range-labels"><span>{validatedConfidence!==undefined&&!allowLowerConfidence?'Validated setting':'More candidates'}</span><span>More selective</span></div>
@@ -129,6 +141,7 @@ function App(){
  {job?.error?<div className="notice error">{job.error}</div>:<><div className="result-stats"><div><small>{result?.tracking?'ESTIMATED UNIQUE DEFECTS':!detectionTotal&&reviewTotal?'REGIONS FOR REVIEW':'DETECTIONS'}</small><b>{detectionTotal||reviewTotal}</b></div><div><small>{garmentReview?.elapsed_ms?'TOTAL INSPECTION':'INFERENCE / FRAME'}</small><b>{garmentReview?.elapsed_ms&&result?.elapsed_ms?`${(result.elapsed_ms/1000).toFixed(1)} s`:result?.inference_ms?.toFixed(0)??'—'} {!garmentReview?.elapsed_ms&&<em>ms</em>}</b></div><div><small>{mode==='video'?'FRAMES PROCESSED':'DETECTOR THRESHOLD'}</small><b>{result?.frame_count??`${(resultThreshold*100).toFixed(1)}%`}</b></div><div><small>MODEL</small><b className="small-value">{result?.model?.architecture??(job?.checkpoint&&job.checkpoint!==status?.checkpoint_sha256?'Earlier model':status?.architecture??'—')}</b></div></div>
  {validatedConfidence!==undefined&&resultThreshold<validatedConfidence&&<p className="empty-warning">Inspected at {(resultThreshold*100).toFixed(1)}% confidence, below the validated {(validatedConfidence*100).toFixed(1)}% setting. Review low-confidence boxes as candidates.</p>}
  {result?.assessment&&<InspectionAssessment assessment={result.assessment} showGeometry={!!detectionTotal||!reviewTotal}/>}
+ {result?.model?.experimental&&!status?.experimental&&<p className="inset-note">Combined V2 experimental result. Review flagged detections manually.</p>}
  {garmentReview?.state==='unavailable'&&<p className="empty-warning">Loose-thread review could not complete. The detector results are available below.</p>}
  {!!garmentReview?.findings.length&&<div className="thread-review-results"><b>Loose-thread review · {garmentReview.findings.length} {garmentReview.findings.length===1?'finding':'findings'}</b><p>{garmentReview.model} marked the amber regions. Inspect them before accepting or rejecting the garment. These findings are unscored.</p><ul>{garmentReview.findings.map((finding,i)=><li key={i}>{finding.label} <span className="mono">[{finding.box.join(', ')}]</span></li>)}</ul></div>}
  {result?.tracking&&<p className="inset-note">{result.tracking.raw_detections} frame detections linked across the observed media.</p>}

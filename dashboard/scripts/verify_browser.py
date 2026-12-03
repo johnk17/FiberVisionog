@@ -99,6 +99,13 @@ def verify(tab, args, fixtures):
     tab.wait("document.querySelector('img.result-media')?.complete && document.querySelector('img.result-media').naturalWidth>0")
     tab.wait("document.body.innerText.includes('Detection coordinates and confidence')")
     tab.wait("[...document.querySelectorAll('.downloads a')].some(link=>link.textContent.includes('CSV'))")
+    if fixtures.get("experimental"):
+        tab.wait("document.body.innerText.includes('Combined V2 experimental demonstration')")
+        tab.wait("document.querySelector('.assessment-line')?.innerText.includes('Review required')")
+        tab.js("[...document.querySelectorAll('details')].find(d=>d.textContent.includes('Detection coordinates and confidence')).open=true")
+        tab.command("Emulation.setDeviceMetricsOverride",width=1440,height=1400,deviceScaleFactor=1,mobile=False)
+        capture=tab.command("Page.captureScreenshot",format="png",captureBeyondViewport=False)
+        (args.output/"browser-photo-inspection.png").write_bytes(base64.b64decode(capture["data"]))
 
     tab.click("Video")
     tab.upload(Path(fixtures["video"]))
@@ -117,11 +124,14 @@ def verify(tab, args, fixtures):
     tab.js("document.querySelector('video.result-media').pause()")
 
     tab.click("Reports")
-    tab.wait("document.body.innerText.includes('Defects flagged') && !!document.querySelector('tbody tr')")
+    expected_assessment="Review required" if fixtures.get("experimental") else "Defects flagged"
+    tab.wait(f"document.body.innerText.includes({json.dumps(expected_assessment)}) && !!document.querySelector('tbody tr')")
     tab.click("Dashboard")
     tab.wait("document.body.innerText.includes('Defect distribution') && !!document.querySelector('.distribution')")
     tab.click("Model performance")
     tab.wait(f"document.body.innerText.includes('{fixtures['map50']:.2%}') && !!document.querySelector('.confusion')")
+    if fixtures.get("experimental"):
+        tab.wait("document.body.innerText.includes('Validation confidence sweep') && !!document.querySelector('a[href=\"/api/model/report\"]')")
     tab.wait("document.body.innerText.includes('Defect-free assessment')")
     tab.command("Emulation.setDeviceMetricsOverride",width=1440,height=1050,deviceScaleFactor=1,mobile=False)
     capture=tab.command("Page.captureScreenshot",format="png",captureBeyondViewport=False)
@@ -161,6 +171,7 @@ def main():
         if evaluated["checkpoint_sha256"]!=evidence["checkpoint"]:
             raise ValueError("Browser verification and service checkpoints differ.")
         fixtures["map50"]=evaluated["metrics"]["mAP50"]
+        fixtures["experimental"]=client.get(args.base+"/api/status").raise_for_status().json().get("experimental",False)
     profile=Path(tempfile.mkdtemp(prefix="chrome-",dir=args.output))
     flags=["--use-fake-ui-for-media-stream"]
     if not args.physical_probe:
@@ -186,7 +197,7 @@ def main():
                         time.sleep(.2)
                 else:
                     raise TimeoutError("Chrome DevTools did not become available.")
-            with connect(target,open_timeout=5,proxy=None) as connection:
+            with connect(target,open_timeout=5,proxy=None,max_size=8*1024*1024) as connection:
                 tab=ChromeTab(connection)
                 result=verify(tab,args,fixtures)
                 try: tab.command("Browser.close")

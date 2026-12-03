@@ -1,0 +1,17 @@
+{
+  "architecture": "YOLOv8s",
+  "initialization": "Full fine-tuning from COCO-pretrained YOLOv8s",
+  "checkpoint_sha256": "0e99b111e11d3b5096734f7f6705bd334cdbea4c834ac73208fc5db1ef5d4eff",
+  "class_names": [
+    "Needle Mark",
+    "Hole",
+    "Stain",
+    "Missing Yarn"
+  ],
+  "demo_only": true,
+  "config": {
+    "imgsz": 960,
+    "device": "cpu",
+    "epochs": 35
+  }
+}

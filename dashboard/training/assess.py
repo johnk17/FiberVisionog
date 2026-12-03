@@ -2,18 +2,20 @@
 
 import argparse
 import csv
+import hashlib
 import json
 import shutil
 from collections import defaultdict
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import cv2
 import numpy as np
 import yaml
 
 from .acquire import sha256
-from .fit import write_json
+from .artifacts import write_json
+from .verify_manifest import verify_manifest
 
 METRIC_FLOOR = .001
 MATCH_IOU = .5
@@ -150,25 +152,29 @@ def prediction_item(path, images, image, boxes, imgsz, latency):
     truth = np.asarray(targets, dtype=float).reshape(-1, 5)
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     small, low = small_low_contrast(gray, truth[:, :4], imgsz)
-    return {"path": path, "truth": truth, "boxes": boxes, "small": small, "low": low,
+    thin = (truth[:, 2:4] - truth[:, :2]).min(axis=1) * (imgsz / max(height, width)) < 8
+    return {"path": path, "truth": truth, "boxes": boxes, "small": small, "thin": thin, "low": low,
             "ious": pairwise_iou(truth[:, :4], boxes[:, :4]), "latency": latency}
 
 
-def score(items, threshold, names):
+def score(items, threshold, names, *, errors=None):
     """Match boxes one to one at IoU 0.50 and count errors by class and background."""
     background = len(names)
     confusion = np.zeros((background+1, background+1), dtype=int)
     matched_ious = defaultdict(list)
     image_counts = np.zeros((2, 2), dtype=int)
-    cohorts = {key: [0, 0] for key in ("small", "low_contrast")}
+    cohorts = {key: [0, 0] for key in ("small", "thin", "low_contrast")}
     for item in items:
         truth, boxes = item["truth"], item["boxes"]
         selected = np.flatnonzero(boxes[:, 4] >= threshold)
         image_counts[int(bool(len(truth))), int(bool(len(selected)))] += 1
         ious = item["ious"][:, selected]
         rows, cols = np.where(ious >= MATCH_IOU)
-        matches = sorted(zip(rows, cols), key=lambda pair: -ious[pair])
+        # Keep valid detections even if a wrong-class box overlaps more closely.
+        matches = sorted(zip(rows, cols), key=lambda pair: (
+            truth[pair[0], 4] != boxes[selected[pair[1]], 5], -ious[pair]))
         claimed_truth, claimed_boxes, correct_truth = set(), set(), set()
+        wrong_class = set()
         for row, col in matches:
             if row in claimed_truth or col in claimed_boxes:
                 continue
@@ -177,15 +183,42 @@ def score(items, threshold, names):
             if actual == predicted:
                 matched_ious[actual].append(float(ious[row, col]))
                 correct_truth.add(row)
+            else:
+                wrong_class.add(col)
             claimed_truth.add(row)
             claimed_boxes.add(col)
         for row in set(range(len(truth))) - claimed_truth:
             confusion[int(truth[row, 4]), background] += 1
         for col in set(range(len(selected))) - claimed_boxes:
             confusion[background, int(boxes[selected[col], 5])] += 1
-        for key, indices in (("small", item["small"]), ("low_contrast", item["low"])):
+        thin = item.get("thin", np.zeros(len(truth), dtype=bool))
+        for key, indices in (("small", item["small"]), ("thin", thin), ("low_contrast", item["low"])):
             cohorts[key][0] += sum(bool(indices[row]) for row in correct_truth)
             cohorts[key][1] += int(indices.sum())
+        if errors is not None:
+            for row in sorted(set(range(len(truth))) - correct_truth):
+                same = boxes[:, 5] == truth[row, 4]
+                matches = item["ious"][row]
+                if np.any((matches >= MATCH_IOU) & same & (boxes[:, 4] < threshold)):
+                    clue = "same_class_candidate_below_confidence"
+                elif np.any(matches[selected] >= MATCH_IOU):
+                    clue = "overlaps_another_class_or_already_matched_detection"
+                elif np.any(same):
+                    clue = "no_same_class_candidate_at_matching_iou"
+                else:
+                    clue = "no_same_class_candidate_above_metric_floor"
+                errors.append({
+                    "kind": "false_negative", "file": item["path"].name,
+                    "class": names[int(truth[row, 4])], "box": truth[row, :4].tolist(),
+                    "small": bool(item["small"][row]), "thin": bool(thin[row]), "low_contrast": bool(item["low"][row]),
+                    "diagnostic": clue,
+                })
+            for index in sorted((set(range(len(selected))) - claimed_boxes) | wrong_class):
+                x1, y1, x2, y2, confidence, class_id = boxes[selected[index]].tolist()
+                errors.append({"kind": "wrong_class_prediction" if index in wrong_class else "unmatched_prediction",
+                               "file": item["path"].name,
+                               "class": names[int(class_id)], "box": [x1, y1, x2, y2],
+                               "confidence": confidence})
 
     def measured(tp, fp, fn, overlaps):
         return {
@@ -301,22 +334,45 @@ def draw_report(output: Path, result: dict) -> None:
     plt.close(figure)
 
 
-def main() -> None:
+def matches_training_data(data, audit, lineage):
+    if sha256(audit) != lineage.get("audit_sha256"):
+        return False
+    digest = lineage.get("data_yaml_sha256")
+    if sha256(data) == digest:
+        return True
+    if lineage.get("mode") != "full":
+        return False
+    # SageMaker records a Linux path in the otherwise unchanged dataset config.
+    original = PurePosixPath(lineage["config"]["data"])
+    config = yaml.safe_load(data.read_text(encoding="utf-8"))
+    config["path"] = original.parent.as_posix()
+    contents = yaml.safe_dump(config, sort_keys=False).encode("utf-8")
+    return hashlib.sha256(contents).hexdigest() == digest
+
+
+def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--audit", type=Path, required=True)
     parser.add_argument("--split", choices=("validation", "test"), required=True)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--metric-batch", type=int, default=8)
     parser.add_argument("--reference", action="store_true", help="Evaluate an archived checkpoint on a new audited split")
     parser.add_argument("--max-false-clear-rate", type=float, default=.02)
     parser.add_argument("--min-clean-precision", type=float, default=.90)
     parser.add_argument("--min-clean-cases", type=int, default=20)
     parser.add_argument("--validation-sizes", type=int, nargs="+",
                         help="Compare predeclared inference sizes on validation and freeze the best one.")
-    args = parser.parse_args()
+    parser.add_argument("--nms-ious", type=float, nargs="+",
+                        help="Compare predeclared NMS IoUs on validation before freezing the operating point.")
+    args = parser.parse_args(argv)
+    if args.metric_batch < 1:
+        parser.error("Metric batch must be positive.")
     if args.validation_sizes and (args.split != "validation" or any(size < 32 or size % 32 for size in args.validation_sizes)):
         parser.error("Validation sizes must be positive multiples of 32 and may be set during validation only.")
+    if args.nms_ious and (args.split != "validation" or any(not 0 < iou < 1 for iou in args.nms_ious)):
+        parser.error("NMS IoUs must be between zero and one and may be set during validation only.")
 
     import torch
     from ultralytics import YOLO
@@ -327,31 +383,35 @@ def main() -> None:
     SETTINGS.update({"sync": False})
     output = args.run.resolve()
     lineage = json.loads((output / "lineage.json").read_text())
+    if lineage.get("purpose") in {"reviewed-debug-overfit", "infrastructure-smoke"} or lineage.get("mode") == "smoke":
+        raise ValueError("Diagnostic checkpoints cannot be used for release evaluation.")
     audit = json.loads(args.audit.read_text())
     checkpoint = output / lineage["checkpoint"]
     digest = sha256(checkpoint)
     if lineage["status"] != "completed" or digest != lineage["checkpoint_sha256"]:
         raise ValueError("Evaluation requires a completed, verified run.")
-    if not args.reference and (sha256(args.data) != lineage.get("data_yaml_sha256")
-                               or sha256(args.audit) != lineage.get("audit_sha256")):
+    if not args.reference and not matches_training_data(args.data, args.audit, lineage):
         raise ValueError("Dataset configuration differs from training lineage.")
     if audit["class_names"] != lineage.get("class_names", audit["class_names"]):
         raise ValueError("Dataset and checkpoint class order differ.")
+    if "manifest_sha256" in audit:
+        verify_manifest(args.data.resolve(), audit)
     if (output / f"{args.split}.json").exists() or (output / "test.json").exists():
         raise ValueError("Evaluation already exists. Use a new run for an independent experiment.")
     frozen_path = output / "frozen-settings.json"
     settings = {
         "checkpoint_sha256": digest, "dataset_version": audit["dataset_version"],
-        "imgsz": lineage["config"]["imgsz"], "nms_iou": .45, "max_det": 100,
+        "imgsz": lineage["config"]["imgsz"], "nms_iou": .45, "max_det": lineage["config"].get("max_det", 100),
     }
     if args.split == "test":
         frozen = json.loads(frozen_path.read_text())
-        if any(frozen[key] != value for key, value in settings.items() if key != "imgsz"):
+        if any(frozen[key] != value for key, value in settings.items() if key not in {"imgsz", "nms_iou"}):
             raise ValueError("Frozen settings differ from model or data.")
         settings = frozen
     else:
         if frozen_path.exists():
             raise ValueError("Validation settings are already frozen.")
+        settings["photo_detail"] = False
         shutil.copyfile(args.audit, output / "audit.json")
 
     model = YOLO(str(checkpoint))
@@ -368,19 +428,23 @@ def main() -> None:
     image_dir = (dataset_root / dataset[split]).resolve()
     trials = []
     standards = {}
-    for size in dict.fromkeys(args.validation_sizes or [settings["imgsz"]]):
-        measured = model.val(
-            data=str(args.data.resolve()), split=split, imgsz=size, batch=8, device=args.device,
-            conf=METRIC_FLOOR, iou=settings["nms_iou"], max_det=settings["max_det"], plots=True,
-            workers=0, project=str(output / "metrics"), name=f"{args.split}-{size}", verbose=False,
-        )
-        geometry = measured.seg if model.task == "segment" else measured.box
-        trials.append({"imgsz": size, "mAP50": float(geometry.map50), "mAP50_95": float(geometry.map),
-                       "speed_ms_per_image": measured.speed})
-        standards[size] = measured
-    chosen = max(trials, key=lambda row: (row["mAP50_95"], row["mAP50"], -row["imgsz"]))
+    sizes = dict.fromkeys(args.validation_sizes or [settings["imgsz"]])
+    ious = dict.fromkeys(args.nms_ious or [settings["nms_iou"]])
+    for size in sizes:
+        for iou in ious:
+            measured = model.val(
+                data=str(args.data.resolve()), split=split, imgsz=size, batch=args.metric_batch, device=args.device,
+                conf=METRIC_FLOOR, iou=iou, max_det=settings["max_det"], plots=True,
+                workers=0, project=str(output / "metrics"), name=f"{args.split}-{size}-iou{iou:g}", verbose=False,
+            )
+            geometry = measured.seg if model.task == "segment" else measured.box
+            trials.append({"imgsz": size, "nms_iou": iou, "mAP50": float(geometry.map50),
+                           "mAP50_95": float(geometry.map), "speed_ms_per_image": measured.speed})
+            standards[size, iou] = measured
+    chosen = max(trials, key=lambda row: (row["mAP50_95"], row["mAP50"], -row["imgsz"], -row["nms_iou"]))
     settings["imgsz"] = chosen["imgsz"]
-    standard = standards[settings["imgsz"]]
+    settings["nms_iou"] = chosen["nms_iou"]
+    standard = standards[settings["imgsz"], settings["nms_iou"]]
     items = predictions(model, image_dir, settings, args.device)
     audit_split = "valid" if split == "val" else split
     expected = audit["counts"][audit_split]
@@ -405,21 +469,26 @@ def main() -> None:
             "min_correct_clean": args.min_clean_cases,
         }
         write_json(frozen_path, settings)
-    operating = score(items, settings["confidence"], names)
+    errors = [] if args.split == "test" else None
+    operating = score(items, settings["confidence"], names, errors=errors)
 
     keys = ("precision", "recall", "mAP50", "mAP50_95")
     ap = {}
     for index, class_id in enumerate(standard.box.ap_class_index):
-        ap[int(class_id)] = dict(zip(keys, map(float, standard.box.class_result(index))))
+        ap[int(class_id)] = {
+            **dict(zip(keys, map(float, standard.box.class_result(index)))),
+            "mAP75": float(standard.box.all_ap[index, 5]),
+        }
     result = {
         "split": args.split, "checkpoint_sha256": digest, "dataset_version": settings["dataset_version"],
-        "images": len(items), "metrics": dict(zip(keys, map(float, standard.box.mean_results()))),
+        "images": len(items), "metrics": {**dict(zip(keys, map(float, standard.box.mean_results()))),
+                                          "mAP75": float(standard.box.map75)},
         "training_dataset_version": lineage["dataset_version"],
         "per_class": [{"class_id": index, "class_name": name, **ap.get(index, {})} for index, name in enumerate(names)],
         "operating_point": operating, "settings": settings, "speed_ms_per_image": standard.speed,
         "normal_false_alarm_rate": operating["image_level"]["false_positive_rate"],
         "factory_performance": "Not evaluated",
-        "cohort_definition": "Small: annotation area under 32² pixels after input scaling. Low contrast: mean grayscale difference from a surrounding ring below 5% of 255.",
+        "cohort_definition": "Small means area under 32² pixels. Thin means short side under 8 pixels. Both use the configured inference scale. Low contrast means mean grayscale difference from the surrounding ring below 5% of 255.",
         "frozen_settings_sha256": sha256(frozen_path),
     }
     if model.task == "segment":
@@ -444,6 +513,8 @@ def main() -> None:
     else:
         draw_report(output, result)
         draw_examples(output, items, settings["confidence"], names)
+        write_json(output / "test-errors.json", {"matching_iou": MATCH_IOU, "confidence": settings["confidence"],
+                                                 "records": errors})
     write_json(output / f"{args.split}.json", result)
     print(json.dumps({"split": args.split, "mAP": result["metrics"], "mask_metrics": result.get("mask_metrics"), "operating": operating["overall"],
                       "image_level": operating["image_level"], "clean_decision": settings["clean_decision"]}, indent=2))

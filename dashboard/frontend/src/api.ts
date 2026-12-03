@@ -18,7 +18,7 @@ export type GarmentReview = {
 export type Result = {
   artifact?:string; detections?:Detection[]; frames?:VideoFrame[]; inference_ms?:number;
   elapsed_ms?:number; frame_count?:number; detection_count?:number; message?:string;
-  model?:{architecture:string;input_size:number;classes:string[]};
+  model?:{architecture:string;input_size:number;classes:string[];experimental?:boolean};
   assessment?:Assessment; tracking?:Tracking;
   garment_review?:GarmentReview;
   counters?:{received:number;processed:number;replaced:number};
@@ -29,8 +29,9 @@ export type Job = {
 };
 export type Status = {
   model_ready:boolean; model_error?:string; checkpoint_sha256?:string; busy:boolean; device:string;
-  imgsz:number; classes:string[]; unsupported_classes:string[]; architecture:string;
-  initialization:string; clean_assessment_available:boolean; garment_review_ready:boolean; confidence:number|null;
+  experimental?:boolean; validation_selected?:boolean;
+  imgsz:number|null; classes:string[]; unsupported_classes:string[]; architecture:string|null;
+  initialization:string|null; clean_assessment_available:boolean; garment_review_ready:boolean; confidence:number|null;
   limits:{upload_mb:number;video_seconds:number};
 };
 export type Overview = {total:number; decisions:Record<string,number>; class_counts:Record<string,number>};

@@ -36,11 +36,15 @@ class Scheduler:
                         image=np.array(ImageOps.exif_transpose(im).convert('RGB'))[:,:,::-1].copy()
                 except (FileNotFoundError, PermissionError):
                     raise
-                except (OSError, Image.DecompressionBombError) as error:
+                except (OSError, Image.DecompressionBombError, ModuleNotFoundError) as error:
+                    # Ultralytics may patch Pillow before this module imports it. Its
+                    # optional HEIF fallback also runs on an invalid JPEG.
+                    if isinstance(error, ModuleNotFoundError) and error.name != 'pi_heif':
+                        raise
                     raise ValueError('The upload could not be decoded as a supported photo. Check that the image is complete.') from error
                 annotated,detections,ms,clean=detector.predict_photo(image,confidence)
                 review = None
-                if review_threads and garment_review.ready and not stop.is_set() and not any(
+                if review_threads and not detector.demo and garment_review.ready and not stop.is_set() and not any(
                     item['class_name']=='ThreadError' and item['confidence'] >= (detector.confidence or confidence)
                     for item in detections
                 ):
@@ -58,7 +62,8 @@ class Scheduler:
                     result['garment_review'] = review
                     if review['findings']:
                         result['message'] = None
-                result['assessment']=photo_summary(detections,image.shape[1],image.shape[0],detector.confidence,clean)
+                result['assessment']=photo_summary(detections,image.shape[1],image.shape[0],detector.confidence,
+                                                   clean,review_only=detector.demo)
             else:
                 try: result=self.video(job_id,source,confidence,stop)
                 except av.error.InvalidDataError as error:
@@ -114,6 +119,6 @@ class Scheduler:
             if stop.is_set(): return {'artifact':None,'frames':[],'frame_count':0,'detection_count':0,'inference_ms':None,'progress':0,'message':'Cancelled before a frame was processed.'}
             raise ValueError('No video frames processed')
         tracking=tracker.summary(detector.confidence)
-        assessment=summarize(tracking['class_counts'],tracking['qualified_detections'])
+        assessment=summarize(tracking['class_counts'],tracking['qualified_detections'],review_only=detector.demo)
         return {'artifact':'video','frames':frames,'frame_count':count,'detection_count':tracking['raw_detections'],'tracking':tracking,'assessment':assessment,'inference_ms':total_ms/count,'progress':progress,'message':None if tracking['raw_detections'] else EMPTY,'audio':'omitted','timestamps':'Source PTS retained relative to first frame; MP4 time base 1/90000s'}
 scheduler=Scheduler()

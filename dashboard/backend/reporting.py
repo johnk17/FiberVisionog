@@ -45,9 +45,11 @@ def grade(assessment):
     return None
 
 
-def summarize(class_counts, qualified, *, clean=False, footprint=None, pixels=None):
+def summarize(class_counts, qualified, *, clean=False, footprint=None, pixels=None, review_only=False):
     count = sum(class_counts.values())
-    status = "defective" if qualified else "defect_free" if clean and not count else "review"
+    status = "review"
+    if not review_only:
+        status = "defective" if qualified else "defect_free" if clean and not count else "review"
     result = {
         "status": status, "defect_count": count, "class_counts": dict(class_counts),
         "qualified_detections": qualified, "box_footprint_fraction": footprint,
@@ -58,12 +60,12 @@ def summarize(class_counts, qualified, *, clean=False, footprint=None, pixels=No
     return result
 
 
-def photo_summary(detections, width, height, validated_threshold, clean):
+def photo_summary(detections, width, height, validated_threshold, clean, *, review_only=False):
     counts = Counter(detection["class_name"] for detection in detections)
     qualified = sum(validated_threshold is None or row["confidence"] >= validated_threshold for row in detections)
     pixels = width * height
     footprint = union_area([detection["box"] for detection in detections]) / pixels
-    result = summarize(counts, qualified, clean=clean, footprint=footprint, pixels=pixels)
+    result = summarize(counts, qualified, clean=clean, footprint=footprint, pixels=pixels, review_only=review_only)
     masked = [detection for detection in detections if detection.get("polygons")]
     if masked:
         union = np.zeros((height, width), dtype=np.uint8)

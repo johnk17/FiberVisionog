@@ -11,7 +11,7 @@ type OperatingPoint = {
   per_class:(OperatingMetrics & {class_id:number;class_name:string})[];
   confusion_labels:string[]; confusion_matrix:number[][];
   image_level:{false_positive_rate:number|null;false_negative_rate:number|null;defective_f1:number|null};
-  latency_ms:{mean:number;p95:number};
+  latency_ms:{mean:number;p95:number;mean_forward?:number};
   cohorts:Record<string,{matched:number;instances:number;recall:number|null}>;
 };
 type MaskMetrics = {class_name?:string;precision:number;recall:number;f1:number;mAP50:number;mAP50_95:number};
@@ -20,9 +20,9 @@ export type EvaluationData = {
   audit?:{counts:Record<string,{accepted:number;clean?:number;verified_empty_labels?:number;instances:Record<string,number>}>};
   lineage?:{schema_version?:number;architecture?:string;initialization?:string;checkpoint_sha256:string;
     config?:{epochs:number;device:string;imgsz:number}};
-  validation?:{metrics:{mAP50:number}};
+  validation?:{metrics:{mAP50:number;mAP50_95?:number};images?:number;threshold_sweep?:(OperatingMetrics & {confidence:number})[]};
   test?:{metrics:{mAP50:number;mAP50_95:number;precision:number;recall:number};
-    scope?:string; per_class:{class_id:number;class_name:string;mAP50:number;mAP50_95:number;precision:number;recall:number}[];
+    scope?:string; device?:string; hardware?:string; per_class:{class_id:number;class_name:string;mAP50:number;mAP50_95:number;precision:number;recall:number}[];
     operating_point?:OperatingPoint;images?:number}&MaskReport;
   boundary_test?:MaskReport;
   'frozen-settings'?:{confidence:number};
@@ -53,12 +53,25 @@ export function Evaluation({data,status}:{data?:EvaluationData;status?:Status}){
       test?.images&&cleanCount!==undefined?`${test.images-cleanCount} labeled defective images`:'Defective test cohort'],
   ];
   const maximum=Math.max(1,...(operating?.confusion_matrix.flat()??[]));
+  const validation=data?.validation;
   return <>
+    {status?.experimental&&!test&&<p className="inset-note">Independent Combined V2 test results are pending.</p>}
     <div className="metric-cards">{metricsRows.map(([label,value,cohort])=><div className="panel metric-card" key={label}>
       <small>{label}</small><strong className={value==='Unmeasured'?'unmeasured':''}>{value}</strong>
       <span>{cohort}</span>
     </div>)}</div>
-    {operating&&<p className="inset-note">Precision, recall and F1 use {percentage(operating.confidence)} confidence and at least 50% box overlap. Average precision is measured across thresholds. Batch-one inference pipeline {operating.latency_ms.mean.toFixed(1)} ms mean, {operating.latency_ms.p95.toFixed(1)} ms p95.</p>}
+    {operating&&<p className="inset-note">Precision, recall and F1 use {percentage(operating.confidence)} confidence and at least 50% box overlap. Average precision is measured across thresholds. Batch-one inference pipeline {operating.latency_ms.mean.toFixed(1)} ms mean, {operating.latency_ms.p95.toFixed(1)} ms p95{test?.device?` on ${test.hardware||test.device}`:''}.</p>}
+    {operating?.latency_ms.mean_forward!==undefined&&<p className="inset-note">Model forward pass {operating.latency_ms.mean_forward.toFixed(1)} ms mean per image.</p>}
+    {validation?.threshold_sweep&&<section className="panel">
+      <div className="panel-title">Validation confidence sweep</div>
+      <p className="inset-note">{validation.images} validation images. AP50 {percentage(validation.metrics.mAP50,2)} · AP50–95 {percentage(validation.metrics.mAP50_95,2)}. The highest micro F1 selects the operating confidence.</p>
+      <div className="table-wrap"><table><thead><tr><th>Confidence</th><th>Precision</th><th>Recall</th><th>F1</th><th>TP</th><th>FP</th><th>FN</th></tr></thead>
+        <tbody>{validation.threshold_sweep.map(row=><tr key={row.confidence}>
+          <th>{percentage(row.confidence)}{row.confidence===data?.['frozen-settings']?.confidence?' · Selected':''}</th>
+          <td>{percentage(row.precision,2)}</td><td>{percentage(row.recall,2)}</td><td>{percentage(row.f1,2)}</td>
+          <td>{row.tp}</td><td>{row.fp}</td><td>{row.fn}</td>
+        </tr>)}</tbody></table></div>
+    </section>}
     {data?.comparison&&<section className="panel">
       <div className="panel-title">Presentation model comparison</div>
       <p className="inset-note">Selected on validation: {data.comparison.selected}. {data.comparison.selection} Shared labels {data.comparison.shared_classes.join(', ')}. The presentation subset contains {data.comparison.validation_images} validation and {data.comparison.test_images} test images.</p>
@@ -107,7 +120,7 @@ export function Evaluation({data,status}:{data?:EvaluationData;status?:Status}){
           })}</tbody>
         </table></div>
         {operating&&<div className="panel-body">{Object.entries(operating.cohorts).map(([key,row])=>
-          <p key={key}>{key==='small'?'Small defects':'Low-contrast defects'} · {row.matched} of {row.instances} matched</p>)}</div>}
+          <p key={key}>{key==='small'?'Small defects':key==='thin'?'Thin defects':key==='low_contrast'?'Low-contrast defects':key} · {row.matched} of {row.instances} matched</p>)}</div>}
       </section>
       <section className="panel"><div className="panel-title">Model and training</div><div className="panel-body lineage">
         <p><span>Architecture</span><b>{status?.architecture??data?.lineage?.architecture??'—'}</b></p>

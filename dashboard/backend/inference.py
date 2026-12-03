@@ -2,7 +2,7 @@ import hashlib, json, math, os, time
 import cv2
 import numpy as np
 from .provenance import has_training_origin, is_evaluated_snapshot
-from .config import MODEL, RECORDS, DEVICE, ROOT, NAMES, MODEL_DEFECT_CLASSES, BOUNDARY_MODEL, BOUNDARY_RECORDS, BOUNDARY_CLASSES
+from .config import MODEL, RECORDS, DEVICE, ROOT, MODEL_DEFECT_CLASSES, BOUNDARY_MODEL, BOUNDARY_RECORDS, BOUNDARY_CLASSES, COMBINED_V2_DEMO
 from .geometry import contour_arrays, suppress_duplicates
 os.environ.setdefault('YOLO_CONFIG_DIR',str(ROOT/'runtime/yolo'))
 os.environ.setdefault('YOLO_AUTOINSTALL','false')
@@ -15,17 +15,18 @@ def file_hash(path):
 class Detector:
     """Load a checkpoint with its evaluation settings and annotate source pixels."""
 
-    def __init__(self, *, model_path=MODEL, records=RECORDS, device=DEVICE, boundary=None, boundary_classes=()):
+    def __init__(self, *, model_path=MODEL, records=RECORDS, device=DEVICE, boundary=None, boundary_classes=(),
+                 demo=False):
         self.model_path=model_path
         self.records=records
         self.device=device
         self.model=None
         self.error=None
         self.checkpoint=None
-        self.imgsz=160
-        self.names=list(NAMES)
-        self.architecture='YOLOv8n'
-        self.initialization='Random initialization'
+        self.imgsz=None
+        self.names=[]
+        self.architecture=None
+        self.initialization=None
         self.confidence=None
         self.nms_iou=.45
         self.max_detections=100
@@ -36,6 +37,8 @@ class Detector:
         self.photo_detail=True
         self.boundary=boundary
         self.boundary_classes=frozenset(boundary_classes)
+        self.demo=demo
+        self.demo_evidence=None
 
     @property
     def clean_assessment_available(self):
@@ -43,23 +46,54 @@ class Detector:
 
     def model_info(self):
         info={'architecture':self.architecture,'input_size':self.imgsz,'classes':self.names,'task':self.task}
+        if self.demo:
+            info['experimental']=True
+            info['validation_selected']=bool(self.demo_evidence and self.demo_evidence[0])
         if self.boundary is not None and self.boundary.checkpoint:
             info['boundary']={**self.boundary.model_info(),'checkpoint_sha256':self.boundary.checkpoint,
                               'classes':sorted(self.boundary_classes)}
         return info
+
+    def _load_combined_v2_demo(self):
+        from .combined_v2 import INITIALIZATION, PROVISIONAL_CONFIDENCE, SETTINGS, evaluation_records, load_checkpoint
+
+        self.demo_evidence=None
+        model, digest=load_checkpoint(self.records)
+        self.demo_evidence=evaluation_records(self.records,digest)
+        frozen, _, _=self.demo_evidence
+        self.task='detect'
+        self.imgsz=SETTINGS['imgsz']
+        self.nms_iou=SETTINGS['nms_iou']
+        self.max_detections=SETTINGS['max_det']
+        self.photo_detail=False
+        self.names=[model.names[index] for index in range(len(model.names))]
+        self.architecture='YOLOv8s Combined V2'
+        self.initialization=INITIALIZATION
+        self.confidence=frozen['confidence'] if frozen else PROVISIONAL_CONFIDENCE
+        self.checkpoint=digest
+        self.model=model
 
     def load(self):
         """Verify the weights and class order before enabling any inspection mode."""
         self.model=None
         self.checkpoint=None
         self.error=None
+        self.names=[]
+        self.architecture=None
+        self.initialization=None
+        self.imgsz=None
         self.confidence=None
         self.clean_cutoff=None
         self.quality_head=None
         self.quality_evidence=None
         try:
+            if self.demo:
+                self._load_combined_v2_demo()
+                return
             if not self.model_path.is_file(): raise FileNotFoundError('Detector checkpoint is missing.')
             lineage=json.loads((self.records/'lineage.json').read_text(encoding='utf-8'))
+            if lineage.get('purpose') in {'reviewed-debug-overfit', 'infrastructure-smoke'} or lineage.get('mode') == 'smoke':
+                raise ValueError('Diagnostic checkpoints cannot be loaded for inspection')
             if not has_training_origin(lineage):
                 raise ValueError('Checkpoint training origin could not be verified')
             digest=file_hash(self.model_path)
@@ -67,9 +101,6 @@ class Detector:
                 raise ValueError('Checkpoint does not match its training lineage')
             if lineage.get('schema_version')==2 and lineage.get('status')!='completed' and not is_evaluated_snapshot(lineage):
                 raise ValueError('The selected training run is incomplete')
-            names=lineage.get('class_names',NAMES)
-            if not names or len(set(names))!=len(names) or any(name not in MODEL_DEFECT_CLASSES for name in names):
-                raise ValueError('Unsupported class map in model lineage')
             frozen_path=self.records/'frozen-settings.json'
             test_path=self.records/'test.json'
             frozen=json.loads(frozen_path.read_text()) if frozen_path.is_file() else {}
@@ -87,7 +118,14 @@ class Detector:
             import torch
             torch.set_num_threads(4)
             from ultralytics import YOLO
-            model=YOLO(str(self.model_path))
+            if lineage.get('mode') in {'full', 'fixture'}:
+                from training.fabrid_release import verify_release
+                _, model, _ = verify_release(self.records, require_ready=True, model_path=self.model_path)
+            else:
+                model=YOLO(str(self.model_path))
+            names=lineage.get('class_names',list(model.names.values()))
+            if not names or len(set(names))!=len(names) or any(name not in MODEL_DEFECT_CLASSES for name in names):
+                raise ValueError('Unsupported class map in model lineage')
             if list(model.names.values())!=names:
                 raise ValueError('Checkpoint class map mismatch')
             self.task=lineage.get('task','detect')
@@ -95,8 +133,8 @@ class Detector:
                 raise ValueError('Checkpoint task does not match its training record')
             self.imgsz=int(frozen.get('imgsz',lineage['config']['imgsz']))
             self.names=names
-            self.architecture=lineage.get('architecture','YOLOv8n')
-            self.initialization=lineage.get('initialization','Random initialization')
+            self.architecture=lineage.get('architecture',self.model_path.stem)
+            self.initialization=lineage.get('initialization')
             self.confidence=frozen.get('confidence')
             # Preserve the measured inference path for a presentation release.
             # Older releases still use their existing large-photo fallback.
@@ -190,13 +228,14 @@ class Detector:
         # YOLO letterboxes inputs and maps boxes back to original image pixels.
         # NMS resolves overlapping candidates using the validation-time settings.
         options=dict(conf=scan_floor,iou=self.nms_iou,agnostic_nms=agnostic_nms,imgsz=self.imgsz,device=self.device,max_det=self.max_detections,verbose=False,embed=None)
+        if self.demo:
+            options['quantize']=32
+            # Ultralytics uses a strict > filter. Keep threshold equality consistent with evaluation.
+            options['conf']=float(np.nextafter(np.float32(scan_floor),np.float32(-np.inf)))
         output=self.model.predict(bgr,**options)[0]
         boxes=output.boxes.data
         clean=bool(clean_cutoff and not (boxes[:,4]>=clean_cutoff).any())
         indices=(boxes[:,4]>=confidence).nonzero().flatten()
-        if agnostic_nms and len(indices):
-            from torchvision.ops import nms
-            indices=indices[nms(boxes[indices,:4],boxes[indices,4],0.45)]
         selected=boxes[indices].tolist()
         masks=output.masks.data[indices].cpu().numpy() if output.masks is not None and len(indices) else None
         if self.task=='detect' and photo_detail and not selected and min(bgr.shape[:2]) >= 2 * self.imgsz:
@@ -221,7 +260,8 @@ class Detector:
         started=time.perf_counter()
         detections,clean=self._instances(bgr,confidence,agnostic_nms=agnostic_nms,photo_detail=photo_detail,
                                          clean_cutoff=self.clean_cutoff if check_clean else None)
-        detections=suppress_duplicates(detections)
+        if self.task=='segment' or self.photo_detail or agnostic_nms:
+            detections=suppress_duplicates(detections)
         if self.boundary is not None:
             candidates,_=self.boundary._instances(bgr,confidence,agnostic_nms=agnostic_nms)
             for row in candidates:
@@ -229,7 +269,7 @@ class Detector:
                     row['class_id']=self.names.index(row['class_name'])
                     detections.append(row)
             detections=suppress_duplicates(detections)
-        if check_clean and not detections and self.quality_head and confidence<=self.confidence:
+        if check_clean and not detections and self.quality_head and self.confidence is not None and confidence<=self.confidence:
             head=self.quality_head
             vector=self.model.embed(bgr,embed=head['layers'],imgsz=head['imgsz'],device=self.device,rect=False,verbose=False)[0].cpu().numpy()
             value=((vector-head['mean'])/head['scale'])@head['weights']+head['bias']
@@ -268,4 +308,7 @@ class Detector:
     def predict_photo(self,bgr,confidence):
         return self._predict(bgr,confidence,photo_detail=self.photo_detail,check_clean=True)
 boundary_detector=Detector(model_path=BOUNDARY_MODEL,records=BOUNDARY_RECORDS) if BOUNDARY_MODEL else None
-detector=Detector(boundary=boundary_detector,boundary_classes=BOUNDARY_CLASSES)
+if COMBINED_V2_DEMO:
+    detector=Detector(model_path=COMBINED_V2_DEMO/'best.pt',records=COMBINED_V2_DEMO,demo=True)
+else:
+    detector=Detector(boundary=boundary_detector,boundary_classes=BOUNDARY_CLASSES)

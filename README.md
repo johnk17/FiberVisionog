@@ -1,114 +1,64 @@
-# FiberVision — AI-Based Fabric Defect Detection System
+# FiberVision – Fabric Defect Detection System
 
-FiberVision inspects fabric photos, recorded video, and live camera frames for surface defects. It runs locally, draws labeled bounding boxes, and saves annotated media and inspection reports for human review.
+FiberVision is a local, experimental object detection dashboard for fabric quality inspection. It accepts photos, recorded video, and browser camera frames. Operators can see bounding boxes, class names, confidence scores, annotated media, and inspection history. Every inspection requires review, including frames with no boxes.
 
-## Problem and objectives
+## Current model and dataset
 
-Small tears, yarn faults, and stitching defects are easy to miss during manual inspection. FiberVision aims to make candidate defects easier to locate, make inspection results reproducible, and measure where the detector fails. The dashboard provides photo, video, and camera inspection, an inspection history, JSON and CSV exports, and a model performance page.
+Combined V2 uses COCO-initialized Ultralytics YOLOv8s, fully fine-tuned in FP32 at a 960-pixel input setting. Its class IDs are 0 Needle Mark, 1 Hole, 2 Stain, and 3 Missing Yarn. The dataset contains 2,147 training, 560 validation, and 485 independent test images. Validation selected confidence 0.15. On the independent test, box precision was 9.22%, recall 9.13%, F1 9.18%, mAP50 4.36%, and mAP50–95 1.38%. The clean-image false-positive rate was 30.00%. Use the system to demonstrate localization and support manual review.
 
-## System architecture
+- [Current Colab configuration and reproducibility notebook](FiberVision_Combined_V2_Colab.ipynb)
+- [Dataset sources and preparation](FiberVision_Combined_V2_Colab.md)
+- [Evaluation and demonstration notes](FiberVision_Combined_V2_Demo.md)
+- [Validation and independent test records](docs/evaluation/combined-v2)
 
-~~~mermaid
-flowchart LR
-  A[Photo, video, or browser camera] --> B[React and TypeScript dashboard]
-  B -->|HTTP upload or WebSocket frames| C[FastAPI inspection service]
-  C --> D[Image decode and resize]
-  D --> E[YOLOv8m detection]
-  E -->|Boxes, classes, confidence| C
-  C --> F[SQLite job history and local artifacts]
-  C -->|Annotated images, video, and reports| B
-~~~
+## Install and start on Windows
 
-The frontend uses React, TypeScript, and Vite. The backend uses Python, FastAPI, Uvicorn, SQLAlchemy, and SQLite. The model pipeline uses Ultralytics, PyTorch, OpenCV, Pillow, and PyAV.
+Clone using an account that can access the private repository. Use Python 3.11, [uv](https://docs.astral.sh/uv/), and Node.js with npm.
 
-## Model and training
-
-YOLOv8m is a one-stage detector. The convolutional backbone extracts texture and edge features, the neck combines information across scales, and the anchor-free detection head predicts boxes and classes. Non-maximum suppression reduces duplicate boxes before annotations are drawn in source-image coordinates.
-
-The feature-extraction stage starts with COCO-pretrained YOLOv8m, freezes modules **0–9** of the backbone, and trains the neck and head on the fabric labels. Training used a **640 × 640 input setting**, batch size **8**, AdamW, cosine learning-rate decay, and GPU mixed precision. Modest training-only exposure, scale, translation, and rotation changes help preserve thin yarn details. The selective fine-tuning configuration freezes modules **0–6**, allows deeper backbone adaptation, and lowers the learning rate. Validation selects whether the second stage improves on the feature-extraction checkpoint.
-
-The verified Colab run completed **16 of 30 planned feature-extraction epochs**. Epoch **14** produced the best checkpoint. Selective fine-tuning is configured but has no completed YOLOv8m result in this snapshot. The saved optimizer checkpoint resumes at epoch 17.
-
-## Dataset
-
-The v4 audit identifies **15,184 images**, **18 classes**, **3,243 verified clean images**, and **20 LooseThread training images**. The fingerprint prefix is **65b1ec1a845e**. Preparation validates bounds and class IDs, converts compatible polygons and masks to YOLO boxes, checks duplicate pixels and related captures, and keeps validation and test captures separate from training.
-
-| Split | Images | Verified clean |
-|---|---:|---:|
-| Training | 10,074 | 2,217 |
-| Validation | 2,776 | 448 |
-| Independent test | 2,334 | 578 |
-
-**Defect classes:** Cut, Hole, Stain, ThreadError, Weaving, Surface, BrokenThread, BrokenStitch, SkippedStitch, StitchSagging, SeamDefect, Knot, LooseThread, RawEdge, OpenStitch, DamagedSelvedge, OpenSeam, and Snag.
-
-See the [class and source audit](docs/evaluation/yolov8m/dataset-audit-v4.json) and the [dataset preparation and licensing notes](dashboard/DATASETS.md).
-
-## Measured performance
-
-The archived epoch-14 Colab validation result was **15.70% mAP@50** and **6.32% mAP@50–95**. A separate CPU presentation benchmark preselected **81 validation images** and **82 held-out test images**. Confidence was tuned on validation. On the 82-image benchmark, YOLOv8m full-frame achieved **20.33% mAP@50**, **7.74% mAP@50–95**, and **21.52% box F1** at the deployed **5% confidence**.
-
-The comparison below uses the **43 held-out images** relevant to the four classes common to both models. F1 uses the validation-selected confidence for each mode. CPU latency is measured over each mode's evaluation cohort.
-
-| Mode | Shared-class F1 | Shared-class mAP@50 | Mean CPU time |
-|---|---:|---:|---:|
-| YOLOv8m full-frame | 18.92% | 20.25% | 336 ms/image |
-| YOLOv8m full-frame plus tiles | 15.87% | 24.01% | 1,666 ms/image |
-| YOLO11n full-frame | 9.30% | 13.54% | 29 ms/image |
-
-Full-frame YOLOv8m was selected on shared-class validation F1. The sampled results are separate from the full 2,334-image test split. Both YOLOv8m modes missed all seven labeled loose threads in the held-out sample. At the deployed threshold the model flagged defects on 4 of 14 verified clean test images. Use the detector to support review. Future work includes collecting more positive thin-thread examples, completing selective fine-tuning, and rerunning the full independent evaluation.
-
-[Validation report](docs/evaluation/yolov8m/validation.json) · [Test report](docs/evaluation/yolov8m/test.json) · [Model comparison](docs/evaluation/yolov8m/comparison.json)
-
-![Training curves, held-out average precision, confusion matrix, precision and recall](docs/evaluation/yolov8m/evaluation.png)
-
-[Archived Model performance screenshot](docs/screenshots/archived-model-performance.png) from the earlier YOLO11n dashboard. The current source uses the plum and persimmon redesign.
-
-## Install and run
-
-Clone the private repository using GitHub’s **Code** menu with an account that has access. From the clone, use a Python 3.11 environment and Node.js with npm. The following PowerShell commands install the locked Python dependencies and build the frontend.
-
-~~~powershell
-git clone https://github.com/johnk17/FiberVision-private.git
-cd FiberVision-private/dashboard
+```powershell
+git clone https://github.com/johnk17/FiberVisionog.git
+Set-Location FiberVisionog/dashboard
 uv sync --locked --python 3.11
 npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run build
-~~~
+```
 
-If you use pip, create a Python 3.11 virtual environment and install with `.venv\Scripts\python.exe -m pip install -r requirements.txt`. Run the tests with `.venv\Scripts\python.exe -m pytest -q`.
+Obtain the trusted Combined V2 `best.pt` from the project owner. Its verified local SHA-256 is `0e99b111e11d3b5096734f7f6705bd334cdbea4c834ac73208fc5db1ef5d4eff`. Place it at `dashboard/runtime/combined-v2/best.pt` in the checkout. Git tracks source, configuration, and small evaluation records. Access to the checkpoint and dataset is managed separately.
 
-Obtain the presentation checkpoint **best.pt** from the project owner's saved Colab/Kaggle run. Place it at `kaggle-checkpoints/best.pt` next to the `dashboard` directory. Its SHA-256 is `78e0a7f91f0f635ccf681720b6bc572cba7d8235550bb21e8b380c66328a3eeb`. Keep `resume.pt`, `last.pt`, `args.yaml`, and `results.csv` separately for training continuation. The checkpoint and training dataset are distributed separately with appropriate access.
-
-From `dashboard`:
-
-~~~powershell
-$env:FV_MODEL = (Resolve-Path ../kaggle-checkpoints/best.pt).Path
-$env:FV_RECORDS = (Resolve-Path ../docs/evaluation/yolov8m).Path
+```powershell
+.\.venv\Scripts\python.exe -m scripts.combined_v2_demo import --checkpoint runtime/combined-v2/best.pt
+Copy-Item ../docs/evaluation/combined-v2/* runtime/combined-v2/demo/
+$env:FV_COMBINED_V2_DEMO = (Resolve-Path runtime/combined-v2/demo).Path
+$env:FV_DEVICE = 'cpu'
 $env:FV_PORT = '5173'
+$env:FV_DATABASE_URL = "sqlite:///$($env:FV_COMBINED_V2_DEMO.Replace('\','/'))/inspection.db"
+$env:FV_STORAGE = Join-Path $env:FV_COMBINED_V2_DEMO 'inspections'
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 5173 --workers 1 --ws-max-size 4194304 --ws-max-queue 1 --limit-concurrency 16
-~~~
+```
 
-Open [the local dashboard](http://127.0.0.1:5173). Start with a close-up fabric image. Live camera inspection requires browser camera permission. The browser shows the model loading error if weights are missing or fail verification.
+Open [127.0.0.1:5173](http://127.0.0.1:5173). Choose **Photo**, **Video**, or **Camera**. For photos, use **Show original** and **Show annotations** to compare views. Use **Reports** for saved inspections and **Model performance** for validation and independent test results. Camera capture requires browser permission.
 
-## Resume or reproduce training
+## Technology stack
 
-- **Colab:** Open [expanded-yolov8m-colab.ipynb](dashboard/notebooks/expanded-yolov8m-colab.ipynb), select a GPU runtime, and place the verified `fibervision-expanded-gpu.zip` in `MyDrive/FiberVision/`. The notebook checks the v4 fingerprint and saves checkpoints in the versioned Drive run folder.
-- **Kaggle:** Open [expanded-yolov8m-kaggle.ipynb](dashboard/notebooks/expanded-yolov8m-kaggle.ipynb), attach the verified ZIP as a private input, then attach the trusted Colab checkpoint export with `best.pt`, `resume.pt` or `last.pt`, `args.yaml`, and `results.csv`. Select a T4 accelerator and follow the notebook’s verification and resumption cells.
-- **Data preparation:** Use the source manifests and commands in [DATASETS.md](dashboard/DATASETS.md). The v4 merge code is in [merge_fabric_v4.py](dashboard/training/merge_fabric_v4.py). The verification ZIP contains the prepared splits, training code, and pinned pretrained asset. Access to the verified bundle or original publisher archives is needed for reproduction.
+| Component | Technology |
+| --- | --- |
+| Browser | React, TypeScript, HTML, CSS, Vite |
+| Local API | Python, FastAPI, Starlette, Uvicorn, HTTP multipart and WebSocket |
+| Model | Ultralytics, PyTorch, TorchVision, YOLOv8s |
+| Media and arrays | Pillow, OpenCV, NumPy, PyAV |
+| Persistence | SQLite, SQLAlchemy, Alembic, local files |
+| Training environment | Google Colab, NVIDIA Tesla T4 and CUDA |
+| Build and checks | uv, npm, pytest, Git |
 
-## Project structure
+The browser sends uploaded files by HTTP and camera JPEG frames by WebSocket. The backend decodes media, runs inference, draws boxes and saves results. Job metadata is recorded in SQLite. The frontend build is served by the local API process.
 
 | Path | Contents |
-|---|---|
-| `dashboard/frontend` | React UI, styling, and API client |
-| `dashboard/backend` | API, model loading, inference, tracking, and reporting |
+| --- | --- |
+| `dashboard/frontend` | Browser interface |
+| `dashboard/backend` | API, detector, media handling, tracking and reporting |
 | `dashboard/alembic` | Database migrations |
-| `dashboard/training` | Importers, audit, data preparation, training, and model evaluation |
-| `dashboard/scripts` | Local execution, packaging, benchmarking, and verification |
-| `dashboard/notebooks` | Colab and Kaggle GPU workflows |
-| `dashboard/tests` | Regression and contract tests |
-| `docs/evaluation/yolov8m` | Curated audit, measured results, and visual report |
+| `dashboard/scripts/combined_v2_demo.py` | Checkpoint import and offline evaluation |
+| `dashboard/tests` | Application and pipeline checks |
+| `docs/evaluation/combined-v2` | Measured model results and dashboard records |
 
-## Sources and acknowledgements
-
-Acknowledgements to the [original FiberVision project](https://github.com/hafan-961/FiberVision), the Ultralytics and PyTorch contributors, and the researchers and publishers who supplied the fabric datasets. The Roboflow Fabric Defects v4, garment COCO, StitchingNet-Seg, FabriD, and BDFD9 sources list CC BY 4.0. AITEX AFID has publisher research and attribution terms. StitchingNet’s classification release lists CC BY-NC 4.0 and is separate from the detector data. See [source URLs, citations, and license notes](dashboard/DATASETS.md) before using or redistributing dataset assets.
+See [source and licensing notes](dashboard/DATASETS.md) before sharing dataset assets.

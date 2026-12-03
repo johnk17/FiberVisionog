@@ -81,7 +81,7 @@ def create(kind,name,confidence):
     return job_id
 @app.get('/api/status')
 def status():
-    return {**detector.model_info(),'server_pid':os.getpid(),'model_ready':detector.model is not None,'model_error':detector.error,'checkpoint_sha256':detector.checkpoint,'busy':scheduler.gate.locked(),'unsupported_classes':[name for name in DEFECT_TAXONOMY if name not in detector.names],'initialization':detector.initialization,'clean_assessment_available':detector.clean_assessment_available,'garment_review_ready':garment_review.ready,'confidence':detector.confidence,'device':DEVICE,'imgsz':detector.imgsz,'limits':{'upload_mb':MAX_UPLOAD//1024//1024,'video_seconds':MAX_DURATION,'frames':MAX_FRAMES,'camera_bytes':MAX_CAMERA_BYTES}}
+    return {**detector.model_info(),'server_pid':os.getpid(),'model_ready':detector.model is not None,'model_error':detector.error,'checkpoint_sha256':detector.checkpoint,'busy':scheduler.gate.locked(),'unsupported_classes':[name for name in DEFECT_TAXONOMY if name not in detector.names],'initialization':detector.initialization,'clean_assessment_available':detector.clean_assessment_available,'garment_review_ready':garment_review.ready and not detector.demo,'confidence':detector.confidence,'device':DEVICE,'imgsz':detector.imgsz,'limits':{'upload_mb':MAX_UPLOAD//1024//1024,'video_seconds':MAX_DURATION,'frames':MAX_FRAMES,'camera_bytes':MAX_CAMERA_BYTES}}
 @app.get('/api/history')
 def history():
     with Session() as s:
@@ -100,24 +100,35 @@ def overview():
         return {'states':states,'total':sum(states.values()),'decisions':dict(decisions),'class_counts':dict(classes)}
 @app.get('/api/evaluation')
 def evaluation():
-    result={}
-    for name in ['audit','lineage','validation','frozen-settings','test','comparison']:
-        path=RECORDS/f'{name}.json'
-        result[name]=json.loads(path.read_text()) if path.exists() else None
+    if RELEASE and not detector.demo and not detector.model:
+        raise HTTPException(409, "The selected FabriD release did not pass deployment verification.")
+    records=detector.records
+    if detector.demo:
+        frozen, validation, test=detector.demo_evidence or (None,None,None)
+        result={'frozen-settings':frozen,'validation':validation,'test':test}
+        names=('audit','lineage') if frozen else ()
+    else:
+        result={}
+        names=('audit','lineage','validation','frozen-settings','test','comparison')
+    for name in names:
+        path=records/f'{name}.json'
+        result[name]=json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
     # Avoid returning huge overlap lists in the dashboard.
-    if result['audit']: result['audit'].pop('overlaps',None)
+    if result.get('audit'): result['audit'].pop('overlaps',None)
     result['quality']=detector.quality_evidence
     if detector.boundary and detector.boundary.checkpoint:
         path=detector.boundary.records/'test.json'
         result['boundary_test']=json.loads(path.read_text(encoding='utf-8'))
-    progress=RECORDS/'results.csv'
-    if progress.is_file():
+    progress=records/'results.csv'
+    if progress.is_file() and (not detector.demo or detector.checkpoint):
         with progress.open(newline='') as stream:
             result['training_history']=list(csv.DictReader(stream))
     return result
 @app.get('/api/model/report')
 def model_report():
-    path=RECORDS/'evaluation.png'
+    path=detector.records/'evaluation.png'
+    if detector.demo and not (detector.demo_evidence and detector.demo_evidence[2]):
+        raise HTTPException(404,'No independent Combined V2 report is available')
     if not detector.checkpoint or not path.is_file(): raise HTTPException(404,'No model report is available')
     return FileResponse(path,media_type='image/png')
 @app.get('/api/jobs/{job_id}')
@@ -161,15 +172,17 @@ async def inspect(file:UploadFile=File(...),kind:str=Form(...),confidence:float|
         job=record(job_id)
         scheduler.submit(job_id,kind,confidence,review_threads)
         return job
-    except Exception as e:
+    except (Exception, asyncio.CancelledError) as e:
+        interrupted = isinstance(e, asyncio.CancelledError)
         try:
             if job_id:
                 try: storage.discard_incomplete(job_id)
                 except OSError: log.exception('Could not clean up upload %s',job_id)
-                update(job_id,state='failed',error=str(e))
+                update(job_id,state='aborted' if interrupted else 'failed',
+                       error='Inspection upload interrupted' if interrupted else str(e))
         except Exception: log.exception('Failed to finalize upload error for %s',job_id)
         finally: scheduler.gate.release()
-        if isinstance(e,HTTPException): raise
+        if interrupted or isinstance(e,HTTPException): raise
         raise HTTPException(507,f'Cannot store inspection: {e}')
     finally: await file.close()
 @app.get('/api/jobs/{job_id}/files/{kind}')
@@ -236,7 +249,7 @@ async def camera(ws:WebSocket):
                 if header.format!='JPEG' or header.width>1920 or header.height>1080: raise ValueError('Camera requires JPEG <= 1920×1080 pixels')
             image=cv2.imdecode(np.frombuffer(data,dtype=np.uint8),cv2.IMREAD_COLOR)
             if image is None or image.shape[0]*image.shape[1]>1920*1080: raise ValueError('Invalid camera image or exceeds 1920×1080')
-            task=asyncio.create_task(asyncio.to_thread(detector.predict,image,confidence,agnostic_nms=True))
+            task=asyncio.create_task(asyncio.to_thread(detector.predict,image,confidence))
             ann,dets,ms=await asyncio.shield(task); stats['processed']+=1; total_ms+=ms
             tracker.update(dets,time.perf_counter()-start)
             ok,jpeg=cv2.imencode('.jpg',ann)
@@ -274,7 +287,8 @@ async def camera(ws:WebSocket):
                         update(job_id,state='failed',error=failed)
                     else:
                         tracking=tracker.summary(detector.confidence)
-                        assessment=summarize(tracking['class_counts'],tracking['qualified_detections'])
+                        assessment=summarize(tracking['class_counts'],tracking['qualified_detections'],
+                                             review_only=detector.demo)
                         result.update(tracking=tracking,assessment=assessment,model=detector.model_info())
                         if jpeg_bytes: storage.file(job_id,'image').write_bytes(jpeg_bytes)
                         storage.write_json(job_id,result)

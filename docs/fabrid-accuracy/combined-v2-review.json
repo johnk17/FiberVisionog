@@ -1,0 +1,56 @@
+{
+  "bdfd": {
+    "BDFD9_0224.webp": "Unmarked round opening with separated knit edges.",
+    "BDFD9_0230.webp": "Visible opening in a contrasting coarser knit.",
+    "BDFD9_0262.webp": "Small dark opening with a broken edge in fine knit.",
+    "BDFD9_0289.webp": "Small opening with a visible folded edge in fine knit.",
+    "BDFD9_0326.webp": "Horizontal ladder where knit loops are missing, compatible with Missing Yarn.",
+    "BDFD9_0343.webp": "Long vertical interruption of knit loops on a plain ground, compatible with Missing Yarn.",
+    "BDFD9_0362.webp": "Vertical missing-loop ladder across a striped ground, compatible with Missing Yarn.",
+    "BDFD9_0717.jpg": "Visible discoloration inside the publisher oil-spot box.",
+    "BDFD9_0726.jpg": "Compact discoloration inside the publisher oil-spot box.",
+    "BDFD9_0740.jpg": "Publisher oil-spot box follows the visible discoloration.",
+    "BDFD9_0745.jpg": "Visible diffuse discoloration inside the publisher oil-spot box.",
+    "BDFD9_0751.jpg": "Both publisher boxes cover visible discolored regions.",
+    "BDFD9_0763.jpg": "Publisher box covers visible discoloration.",
+    "BDFD9_0773.jpg": "Publisher box covers visible discoloration on woven fabric.",
+    "BDFD9_0792.jpg": "Publisher box covers visible discoloration on a darker ground."
+  },
+  "ts": [
+    "T1_S164_I199_1/000603",
+    "T1_S164_I36_1/000903",
+    "T1_S177_I108_1/008219",
+    "T1_S179_I35_1/000907",
+    "T2_S262_I45_1/000766",
+    "T2_S287_I184_1/000907",
+    "T3_S165_I175_1/000905"
+  ],
+  "factory": {
+    "hole (166)": {
+      "class": 1,
+      "boxes_xyxy_px": [[216, 344, 338, 569]],
+      "reason": "Replaced offset source box with the envelope of the connected frayed opening and its split lower opening."
+    },
+    "hole (640)": {
+      "class": 1,
+      "boxes_xyxy_px": [[305, 111, 505, 541]],
+      "reason": "Redrew around the exposed blue backing and connected frayed opening."
+    },
+    "hole (646)": {
+      "class": 1,
+      "boxes_xyxy_px": [[430, 198, 604, 442]],
+      "reason": "Redrew around the bounded opening in printed cloth and its frayed rim."
+    },
+    "oil febric (727)": {
+      "class": 2,
+      "boxes_xyxy_px": [[171, 199, 587, 497]],
+      "reason": "Manually enclosed the connected dark discoloration that crosses multiple printed motifs. The publisher supplies the stain category without boxes."
+    }
+  },
+  "fabrid_quarantine": {
+    "train_group_images_rechecked": 22,
+    "outside_train_groups_withheld": 6,
+    "reinstated": 0,
+    "reason": "Visual review found clean-label conflicts, uncertain or texture-aligned defects, and no verified new capture conditions. Publisher-held-out variants remain excluded."
+  }
+}
